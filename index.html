@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SheetsBrain — Interactive Demo</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root { --bg: #0a0a0a; --surface: #141414; --border: #2a2a2a; --text: #e5e5e5; --muted: #a0a0a0; --blue: #3b82f6; --steel: #5b8fb0; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; display: flex; align-items: center; justify-content: center; }
+.container { max-width: 700px; width: 100%; padding: 40px 24px; text-align: center; }
+h1 { font-size: 2rem; font-weight: 700; margin-bottom: 8px; }
+.subtitle { color: var(--muted); font-size: 1rem; margin-bottom: 32px; line-height: 1.6; }
+.highlight { color: var(--steel); font-weight: 600; }
+.cards { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 32px; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 28px 20px; text-decoration: none; color: var(--text); transition: all 0.2s; }
+.card:hover { border-color: var(--blue); transform: translateY(-2px); box-shadow: 0 8px 24px rgba(59,130,246,0.15); }
+.card-icon { font-size: 2.5rem; margin-bottom: 12px; }
+.card-title { font-size: 1.1rem; font-weight: 700; margin-bottom: 6px; }
+.card-desc { font-size: 0.85rem; color: var(--muted); line-height: 1.5; }
+.card-label { display: inline-block; margin-top: 12px; font-size: 0.7rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--blue); background: rgba(59,130,246,0.1); padding: 3px 10px; border-radius: 4px; }
+.footer { color: var(--muted); font-size: 0.8rem; line-height: 1.6; }
+.footer a { color: var(--steel); text-decoration: none; }
+.stats { display: flex; justify-content: center; gap: 32px; margin-bottom: 24px; }
+.stat-num { font-size: 1.4rem; font-weight: 700; color: var(--steel); }
+.stat-label { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>SheetsBrain</h1>
+  <p class="subtitle">A <span class="highlight">30,000-line production control system</span> built on Google Apps Script, processing 1,000+ monthly transactions for a steel manufacturing operation.</p>
+  <div class="stats">
+    <div><div class="stat-num">15K+</div><div class="stat-label">Lines of Code</div></div>
+    <div><div class="stat-num">1,000+</div><div class="stat-label">Monthly Txns</div></div>
+    <div><div class="stat-num">$50K+</div><div class="stat-label">Annual Savings</div></div>
+  </div>
+  <div class="cards">
+    <a class="card" href="demo_command_center.html">
+      <div class="card-icon">🖥️</div>
+      <div class="card-title">Command Center</div>
+      <div class="card-desc">Desktop interface for the office — job queue, scheduling, OCR pipeline, inventory, shipping, and performance analytics.</div>
+      <span class="card-label">Desktop</span>
+    </a>
+    <a class="card" href="demo_mobile_app.html">
+      <div class="card-icon">📱</div>
+      <div class="card-title">Mobile App</div>
+      <div class="card-desc">Shop floor interface for workers — status updates, coil management, daily operations, and real-time production tracking.</div>
+      <span class="card-label">Mobile</span>
+    </a>
+  </div>
+  <p class="footer">Interactive demos with dummy data — no backend required.<br>Built by <a href="#">Josiah Saballa</a> using Google Apps Script + Claude Code.</p>
+</div>
+</body>
+</html>

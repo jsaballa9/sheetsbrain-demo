@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SheetsBrain Demo — Command Center</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg-base: #0a0a0a; --bg-secondary: #111111; --bg-surface: #141414; --bg-elevated: #1e1e1e; --bg-input: #1a1a1a;
+  --border: #2a2a2a; --border-light: #1f1f1f; --border-focus: #3b82f6;
+  --text-primary: #e5e5e5; --text-secondary: #a0a0a0; --text-muted: #666666;
+  --accent-blue: #3b82f6; --accent-green: #22c55e; --accent-amber: #f59e0b;
+  --accent-red: #ef4444; --accent-orange: #f97316; --accent-purple: #a78bfa;
+  --color-steel: #5b8fb0; --color-warmth: #d4a574;
+  --font-body: 'Inter', sans-serif; --font-mono: 'Fira Code', monospace;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--font-body); background: var(--bg-base); color: var(--text-primary); height: 100vh; overflow: hidden; }
+/* Layout */
+.app { display: flex; height: 100vh; }
+/* Sidebar */
+.sidebar { width: 240px; background: var(--bg-surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; flex-shrink: 0; overflow-y: auto; }
+.sidebar-brand { padding: 20px 16px 12px; border-bottom: 1px solid var(--border); }
+.sidebar-brand h1 { font-size: 1rem; font-weight: 700; color: var(--text-primary); }
+.sidebar-brand p { font-size: 0.75rem; color: var(--text-muted); margin-top: 2px; }
+.sidebar-section { padding: 12px 8px 4px; }
+.sidebar-section-label { font-size: 0.65rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; padding: 0 8px; margin-bottom: 4px; }
+.nav-item { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 6px; cursor: pointer; color: var(--text-secondary); font-size: 0.85rem; font-weight: 500; transition: all 0.15s; border: none; background: none; width: 100%; text-align: left; font-family: var(--font-body); }
+.nav-item:hover { background: var(--bg-elevated); color: var(--text-primary); }
+.nav-item.active { background: rgba(59,130,246,0.12); color: var(--accent-blue); }
+.nav-icon { font-size: 1rem; width: 20px; text-align: center; }
+.nav-badge { margin-left: auto; background: var(--bg-elevated); color: var(--text-muted); font-size: 0.7rem; padding: 1px 7px; border-radius: 10px; font-family: var(--font-mono); }
+.nav-badge.warn { background: rgba(239,68,68,0.2); color: var(--accent-red); }
+.nav-kbd { margin-left: auto; font-size: 0.65rem; color: var(--text-muted); font-family: var(--font-mono); background: var(--bg-base); padding: 1px 5px; border-radius: 3px; border: 1px solid var(--border); }
+.sidebar-stats { padding: 12px 16px; border-top: 1px solid var(--border); margin-top: auto; }
+.stat-row { display: flex; justify-content: space-between; padding: 3px 0; font-size: 0.75rem; }
+.stat-row .stat-label { color: var(--text-muted); }
+.stat-row .stat-val { font-family: var(--font-mono); font-weight: 600; color: var(--color-steel); }
+/* Main */
+.main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+/* Top bar */
+.topbar { display: flex; align-items: center; gap: 10px; padding: 10px 20px; background: var(--bg-surface); border-bottom: 1px solid var(--border); flex-shrink: 0; }
+.search-box { flex: 1; max-width: 400px; position: relative; }
+.search-box input { width: 100%; padding: 8px 12px 8px 34px; background: var(--bg-input); border: 1px solid var(--border); border-radius: 6px; color: var(--text-primary); font-size: 0.85rem; outline: none; font-family: var(--font-body); }
+.search-box input:focus { border-color: var(--border-focus); }
+.search-box::before { content: '⌕'; position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--text-muted); font-size: 0.9rem; }
+.tb-btn { padding: 6px 14px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg-elevated); color: var(--text-primary); font-size: 0.8rem; font-weight: 500; cursor: pointer; font-family: var(--font-body); transition: all 0.15s; white-space: nowrap; }
+.tb-btn:hover { border-color: var(--text-muted); }
+.tb-btn.primary { background: var(--accent-blue); color: #fff; border-color: var(--accent-blue); }
+.tb-btn.green-accent { border-color: var(--accent-green); color: var(--accent-green); }
+/* Demo banner */
+.demo-banner { padding: 6px 20px; background: rgba(59,130,246,0.08); border-bottom: 1px solid rgba(59,130,246,0.15); font-size: 0.75rem; color: var(--accent-blue); text-align: center; flex-shrink: 0; }
+/* Content area */
+.content { flex: 1; overflow-y: auto; padding: 20px; }
+.content::-webkit-scrollbar { width: 6px; }
+.content::-webkit-scrollbar-track { background: var(--bg-base); }
+.content::-webkit-scrollbar-thumb { background: var(--color-steel); border-radius: 3px; }
+/* Views */
+.view { display: none; }
+.view.active { display: block; }
+/* Filter chips */
+.filter-bar { display: flex; align-items: center; gap: 6px; margin-bottom: 16px; flex-wrap: wrap; }
+.chip { padding: 5px 14px; border-radius: 20px; border: 1px solid var(--border); background: var(--bg-surface); color: var(--text-secondary); font-size: 0.8rem; cursor: pointer; font-family: var(--font-body); font-weight: 500; transition: all 0.15s; }
+.chip.active { background: var(--accent-blue); color: #fff; border-color: var(--accent-blue); }
+.chip.purple { border-color: var(--accent-purple); color: var(--accent-purple); }
+.chip.purple.active { background: var(--accent-purple); color: #fff; }
+.chip.red { border-color: var(--accent-red); color: var(--accent-red); }
+.chip.red.active { background: var(--accent-red); color: #fff; }
+.chip-sep { width: 1px; height: 20px; background: var(--border); margin: 0 4px; }
+/* Sort select */
+.sort-select { padding: 5px 10px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg-input); color: var(--text-primary); font-size: 0.8rem; font-family: var(--font-body); outline: none; }
+/* Job cards */
+.jobs-grid { display: flex; flex-direction: column; gap: 8px; }
+.job-card { display: flex; align-items: flex-start; gap: 14px; padding: 14px; background: var(--bg-surface); border: 1px solid var(--border); border-radius: 10px; cursor: pointer; transition: all 0.15s; }
+.job-card:hover { border-color: var(--color-steel); }
+.priority-badge { width: 40px; height: 40px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-family: var(--font-mono); font-weight: 700; font-size: 0.85rem; flex-shrink: 0; cursor: pointer; }
+.priority-badge.set { background: var(--accent-blue); color: #fff; }
+.priority-badge.unset { border: 2px dashed var(--border); color: var(--text-muted); }
+.job-body { flex: 1; min-width: 0; }
+.job-title { display: flex; align-items: baseline; gap: 8px; }
+.job-won { font-family: var(--font-mono); color: var(--color-steel); font-weight: 600; }
+.job-customer { font-weight: 600; font-size: 0.95rem; }
+.job-name { font-size: 0.8rem; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+.job-meta { display: flex; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
+.meta-tag { padding: 2px 8px; border-radius: 4px; font-size: 0.7rem; font-weight: 500; }
+.meta-specs { background: rgba(91,143,176,0.1); color: var(--color-steel); }
+.meta-profile { background: rgba(212,165,116,0.15); color: var(--color-warmth); }
+.meta-footage { background: var(--bg-elevated); color: var(--text-secondary); font-family: var(--font-mono); }
+.job-right { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex-shrink: 0; }
+.status-badge { display: inline-block; padding: 3px 10px; border-radius: 12px; font-size: 0.7rem; font-weight: 600; text-transform: uppercase; font-family: var(--font-mono); }
+.status-rolling { background: rgba(167,139,250,0.2); color: var(--accent-purple); }
+.status-pending { background: rgba(59,130,246,0.15); color: var(--accent-blue); }
+.status-done { background: rgba(34,197,94,0.15); color: var(--accent-green); }
+.status-paused { background: rgba(245,158,11,0.15); color: var(--accent-amber); }
+.status-overdue { background: rgba(239,68,68,0.15); color: var(--accent-red); }
+.schedule-label { font-size: 0.7rem; font-weight: 500; }
+.schedule-today { color: var(--accent-green); }
+.schedule-tomorrow { color: var(--accent-orange); }
+/* Job detail expand */
+.job-detail { background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 8px; padding: 14px; margin-top: 10px; display: none; }
+.job-detail.open { display: block; }
+.detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+.detail-item .detail-label { font-size: 0.7rem; color: var(--text-muted); text-transform: uppercase; }
+.detail-item .detail-value { font-family: var(--font-mono); font-weight: 600; font-size: 0.85rem; }
+.detail-actions { display: flex; gap: 8px; margin-top: 10px; }
+.detail-btn { padding: 6px 14px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg-surface); color: var(--text-secondary); font-size: 0.8rem; cursor: pointer; font-family: var(--font-body); }
+.detail-btn:hover { border-color: var(--text-muted); color: var(--text-primary); }
+/* Gauge colors */
+.gauge-12ga { color: #f472b6; font-weight: 600; }
+.gauge-14ga { color: #f97316; font-weight: 600; }
+.gauge-16ga { color: #22c55e; font-weight: 600; }
+/* Stat cards */
+.stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
+.stat-card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+.stat-card .s-value { font-family: var(--font-mono); font-size: 1.6rem; font-weight: 700; }
+.stat-card .s-label { font-size: 0.75rem; color: var(--text-secondary); margin-top: 2px; }
+.stat-card .s-sub { font-size: 0.7rem; color: var(--text-muted); margin-top: 4px; }
+/* Weekly timeline */
+.week-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-bottom: 20px; }
+.week-col { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 8px; padding: 10px; min-height: 120px; }
+.week-col.is-today { border-color: var(--accent-blue); }
+.week-col-header { font-size: 0.75rem; font-weight: 600; color: var(--text-muted); margin-bottom: 8px; display: flex; justify-content: space-between; }
+.week-job { padding: 4px 6px; margin-bottom: 4px; border-radius: 4px; font-size: 0.75rem; background: var(--bg-elevated); }
+.week-job .wj-won { font-family: var(--font-mono); color: var(--color-steel); font-weight: 600; font-size: 0.7rem; }
+.week-job .wj-name { color: var(--text-secondary); font-size: 0.7rem; }
+/* Activity feed */
+.activity-list { max-height: 300px; overflow-y: auto; }
+.activity-item { display: flex; align-items: flex-start; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border-light); font-size: 0.8rem; }
+.activity-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; margin-top: 5px; }
+.activity-time { margin-left: auto; color: var(--text-muted); font-size: 0.7rem; white-space: nowrap; font-family: var(--font-mono); }
+/* Performance */
+.perf-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; margin-bottom: 20px; }
+.perf-card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 8px; padding: 12px; text-align: center; }
+.perf-card .p-value { font-family: var(--font-mono); font-size: 1.2rem; font-weight: 700; }
+.perf-card .p-label { font-size: 0.65rem; color: var(--text-muted); text-transform: uppercase; margin-top: 2px; }
+.perf-card.highlight { border-color: var(--accent-blue); }
+.metrics-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-bottom: 20px; }
+.metric-box { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 8px; padding: 12px; text-align: center; }
+.metric-box .m-value { font-family: var(--font-mono); font-size: 1.3rem; font-weight: 700; }
+.metric-box .m-label { font-size: 0.65rem; color: var(--text-muted); text-transform: uppercase; margin-top: 2px; }
+.time-bar { height: 28px; border-radius: 6px; overflow: hidden; display: flex; margin: 8px 0; }
+.time-seg { height: 100%; display: flex; align-items: center; justify-content: center; font-size: 0.65rem; font-weight: 600; color: #fff; }
+.time-legend { display: flex; gap: 16px; margin-top: 8px; margin-bottom: 20px; }
+.time-legend-item { display: flex; align-items: center; gap: 4px; font-size: 0.75rem; color: var(--text-secondary); }
+.time-legend-dot { width: 8px; height: 8px; border-radius: 50%; }
+/* Sparkline */
+.spark-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px; }
+.spark-card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 8px; padding: 16px; }
+.spark-bars { display: flex; align-items: flex-end; gap: 2px; height: 60px; }
+.spark-bar { flex: 1; background: rgba(59,130,246,0.3); border-radius: 2px 2px 0 0; min-width: 4px; }
+.spark-bar.today { background: var(--accent-blue); }
+/* Jobs table for performance */
+.perf-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+.perf-table th { text-align: left; color: var(--text-muted); font-size: 0.7rem; text-transform: uppercase; padding: 8px; border-bottom: 1px solid var(--border); }
+.perf-table td { padding: 8px; border-bottom: 1px solid var(--border-light); }
+/* Shipping */
+.ship-section { margin-bottom: 20px; }
+.ship-section-header { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.ship-section-title { font-weight: 600; font-size: 0.9rem; }
+.ship-section-count { font-size: 0.7rem; background: var(--bg-elevated); padding: 1px 8px; border-radius: 10px; color: var(--text-muted); font-family: var(--font-mono); }
+.ship-card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 10px; margin-bottom: 8px; overflow: hidden; }
+.ship-card-header { display: flex; align-items: center; padding: 12px 14px; cursor: pointer; }
+.ship-card-header:hover { background: var(--bg-elevated); }
+.ship-customer { font-weight: 600; flex: 1; }
+.ship-type { padding: 2px 8px; border-radius: 4px; font-size: 0.7rem; font-weight: 600; margin-left: 8px; }
+.ship-type.delivery { background: rgba(59,130,246,0.15); color: var(--accent-blue); }
+.ship-type.pickup { background: rgba(212,165,116,0.15); color: var(--color-warmth); }
+.ship-type.shipped { background: rgba(34,197,94,0.15); color: var(--accent-green); }
+.ship-age { font-size: 0.7rem; color: var(--text-muted); margin-left: 10px; }
+.ship-chevron { color: var(--text-muted); margin-left: 8px; transition: transform 0.15s; }
+.ship-card-body { padding: 0 14px 14px; border-top: 1px solid var(--border); display: none; }
+.ship-card.expanded .ship-card-body { display: block; padding-top: 12px; }
+.ship-card.expanded .ship-chevron { transform: rotate(180deg); }
+.ship-won-row { display: flex; justify-content: space-between; align-items: center; padding: 4px 0; font-size: 0.8rem; }
+.ship-actions { display: flex; gap: 8px; margin-top: 10px; }
+/* Inventory */
+.inv-group { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 10px; margin-bottom: 8px; overflow: hidden; }
+.inv-group-header { display: flex; align-items: center; padding: 12px 14px; cursor: pointer; gap: 10px; }
+.inv-group-header:hover { background: var(--bg-elevated); }
+.inv-chevron { color: var(--text-muted); transition: transform 0.15s; font-size: 0.8rem; }
+.inv-group.expanded .inv-chevron { transform: rotate(90deg); }
+.inv-specs { font-weight: 600; flex: 1; }
+.inv-type-badge { padding: 2px 8px; border-radius: 4px; font-size: 0.65rem; font-weight: 600; }
+.inv-type-badge.galv { background: rgba(59,130,246,0.15); color: var(--accent-blue); }
+.inv-type-badge.ro { background: rgba(239,68,68,0.15); color: var(--accent-red); }
+.inv-count { font-size: 0.75rem; color: var(--text-muted); font-family: var(--font-mono); }
+.inv-watch { cursor: pointer; font-size: 0.9rem; opacity: 0.3; }
+.inv-watch.watched { opacity: 1; }
+.inv-group-body { padding: 0 14px 14px; border-top: 1px solid var(--border); display: none; }
+.inv-group.expanded .inv-group-body { display: block; padding-top: 10px; }
+.inv-table { width: 100%; font-size: 0.8rem; border-collapse: collapse; }
+.inv-table th { text-align: left; font-size: 0.65rem; color: var(--text-muted); text-transform: uppercase; padding: 4px 6px; }
+.inv-table td { padding: 4px 6px; }
+.inv-alert { padding: 10px 14px; border-radius: 8px; font-size: 0.8rem; margin-bottom: 10px; }
+.inv-alert.critical { background: rgba(239,68,68,0.08); border: 1px solid rgba(239,68,68,0.3); color: var(--accent-red); }
+.inv-alert.low { background: rgba(249,115,22,0.08); border: 1px solid rgba(249,115,22,0.3); color: var(--accent-orange); }
+/* Schedule month */
+.month-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.month-header { text-align: center; font-size: 0.65rem; color: var(--text-muted); font-weight: 600; padding: 4px; }
+.month-day { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 4px; padding: 4px 6px; min-height: 60px; font-size: 0.7rem; }
+.month-day.today { border-color: var(--accent-blue); }
+.month-day.outside { opacity: 0.3; }
+.month-day-num { font-weight: 600; margin-bottom: 2px; }
+.month-job { font-size: 0.6rem; padding: 1px 4px; border-radius: 2px; margin-bottom: 1px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+/* New Job Modal */
+.modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.7); z-index: 1000; display: none; align-items: center; justify-content: center; }
+.modal-overlay.open { display: flex; }
+.modal-box { background: var(--bg-base); border: 1px solid var(--border); border-radius: 14px; width: 94vw; max-height: 92vh; overflow-y: auto; display: flex; flex-direction: column; }
+.modal-header { display: flex; align-items: center; padding: 14px 20px; border-bottom: 1px solid var(--border); gap: 12px; position: sticky; top: 0; background: var(--bg-base); z-index: 10; }
+.modal-title { font-size: 1.1rem; font-weight: 700; }
+.modal-close { margin-left: auto; background: none; border: none; color: var(--text-muted); font-size: 1.3rem; cursor: pointer; padding: 4px 8px; }
+.modal-body { padding: 20px; flex: 1; overflow-y: auto; }
+.modal-footer { padding: 12px 20px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 10px; align-items: center; }
+/* Form sections */
+.form-section { border-left: 3px solid var(--border); padding: 14px 0 14px 16px; margin-bottom: 16px; }
+.form-section.blue { border-color: var(--accent-blue); }
+.form-section.steel { border-color: var(--color-steel); }
+.form-section.orange { border-color: var(--accent-orange); }
+.form-section.green { border-color: var(--accent-green); }
+.form-section.purple { border-color: var(--accent-purple); }
+.form-section-title { font-size: 0.8rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; margin-bottom: 10px; }
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.form-group { margin-bottom: 10px; }
+.form-label { font-size: 0.75rem; color: var(--text-secondary); margin-bottom: 4px; display: block; font-weight: 500; }
+.form-input, .form-select-cc { width: 100%; padding: 8px 12px; background: var(--bg-input); border: 1px solid var(--border); border-radius: 6px; color: var(--text-primary); font-family: var(--font-body); font-size: 0.85rem; outline: none; }
+.form-input:focus, .form-select-cc:focus { border-color: var(--border-focus); }
+.form-hint { font-size: 0.7rem; color: var(--text-muted); margin-top: 2px; }
+/* Cut list */
+.cl-row { display: grid; grid-template-columns: 30px 1fr 60px 70px 50px 80px 80px 36px; gap: 6px; align-items: center; margin-bottom: 6px; padding: 6px; background: var(--bg-surface); border: 1px solid var(--border); border-radius: 6px; font-size: 0.8rem; }
+.cl-row input, .cl-row select { padding: 5px 8px; background: var(--bg-input); border: 1px solid var(--border); border-radius: 4px; color: var(--text-primary); font-family: var(--font-body); font-size: 0.8rem; outline: none; }
+.cl-header { display: grid; grid-template-columns: 30px 1fr 60px 70px 50px 80px 80px 36px; gap: 6px; padding: 4px 6px; font-size: 0.65rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase; }
+.cl-num { color: var(--text-muted); font-family: var(--font-mono); text-align: center; }
+.cl-del { background: none; border: none; color: var(--accent-red); cursor: pointer; font-size: 1rem; }
+.cl-total { display: flex; justify-content: space-between; padding: 10px 14px; background: var(--bg-elevated); border-radius: 6px; margin-top: 10px; align-items: center; }
+.cl-total-val { font-family: var(--font-mono); font-size: 1.1rem; font-weight: 700; }
+/* WOF Panel */
+.panel-overlay { position: fixed; top: 0; right: -460px; width: 460px; height: 100vh; background: var(--bg-surface); border-left: 1px solid var(--border); z-index: 999; transition: right 0.25s ease; display: flex; flex-direction: column; }
+.panel-overlay.open { right: 0; }
+.panel-backdrop { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.4); z-index: 998; display: none; }
+.panel-backdrop.open { display: block; }
+.panel-header { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; border-bottom: 1px solid var(--border); }
+.panel-body { flex: 1; overflow-y: auto; padding: 16px; }
+/* WOF result card */
+.wof-card { padding: 10px; border: 1px solid var(--border); border-radius: 8px; cursor: pointer; margin-bottom: 8px; transition: all 0.15s; }
+.wof-card:hover { border-color: var(--color-steel); }
+.wof-won { font-family: var(--font-mono); color: var(--accent-blue); font-weight: 600; }
+/* Tour */
+.tour-overlay-bg { position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 9998; display: none; }
+.tour-overlay-bg.active { display: block; }
+.tour-tooltip { position: fixed; z-index: 10001; background: var(--bg-surface); border: 1px solid var(--accent-blue); border-radius: 10px; padding: 16px; max-width: 360px; box-shadow: 0 8px 32px rgba(0,0,0,0.5); display: none; }
+.tour-tooltip.active { display: block; }
+.tour-title { font-weight: 700; color: var(--color-steel); margin-bottom: 6px; }
+.tour-body { font-size: 0.85rem; color: var(--text-secondary); line-height: 1.5; margin-bottom: 12px; }
+.tour-footer { display: flex; justify-content: space-between; align-items: center; }
+.tour-step-count { font-size: 0.75rem; color: var(--text-muted); }
+.tour-btns { display: flex; gap: 8px; }
+.tour-btn { padding: 6px 16px; border-radius: 6px; border: none; font-size: 0.8rem; font-weight: 600; cursor: pointer; font-family: var(--font-body); }
+.tour-btn.skip { background: var(--bg-elevated); color: var(--text-secondary); }
+.tour-btn.next { background: var(--accent-blue); color: #fff; }
+.tour-highlight { position: relative; z-index: 9999 !important; box-shadow: 0 0 0 4000px rgba(0,0,0,0.55); border-radius: 8px; }
+/* Welcome */
+.welcome-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.8); z-index: 10002; display: flex; align-items: center; justify-content: center; }
+.welcome-box { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 14px; padding: 32px; max-width: 440px; text-align: center; }
+.welcome-title { font-size: 1.3rem; font-weight: 700; margin-bottom: 8px; }
+.welcome-sub { font-size: 0.9rem; color: var(--text-secondary); line-height: 1.5; margin-bottom: 24px; }
+.welcome-actions { display: flex; gap: 12px; justify-content: center; }
+/* Dead-end */
+.dead-end-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.7); z-index: 10000; display: none; align-items: center; justify-content: center; }
+.dead-end-overlay.open { display: flex; }
+.dead-end-box { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 14px; padding: 24px; max-width: 420px; text-align: center; }
+.de-emoji { font-size: 2rem; margin-bottom: 8px; }
+.de-title { font-weight: 700; font-size: 1rem; margin-bottom: 12px; }
+.de-hr { border: none; border-top: 1px solid var(--border); margin: 12px 0; }
+.de-text { font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 8px; text-align: left; }
+/* Toast */
+.toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--bg-elevated); border: 1px solid var(--border); color: var(--text-primary); padding: 10px 24px; border-radius: 8px; font-size: 0.85rem; z-index: 10003; opacity: 0; transition: opacity 0.2s; pointer-events: none; }
+.toast.show { opacity: 1; }
+/* Tour picker */
+.picker-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.7); z-index: 10000; display: none; align-items: center; justify-content: center; }
+.picker-overlay.open { display: flex; }
+.picker-box { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 14px; padding: 24px; max-width: 440px; width: 100%; }
+.picker-title { font-size: 1.1rem; font-weight: 700; margin-bottom: 4px; }
+.picker-sub { font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 16px; }
+.picker-item { display: flex; align-items: center; gap: 12px; padding: 10px; border: 1px solid var(--border); border-radius: 8px; cursor: pointer; margin-bottom: 8px; transition: all 0.15s; }
+.picker-item:hover { border-color: var(--accent-blue); background: var(--bg-elevated); }
+.picker-icon { font-size: 1.2rem; }
+.picker-info { flex: 1; }
+.picker-info-title { font-weight: 600; font-size: 0.9rem; }
+.picker-info-desc { font-size: 0.75rem; color: var(--text-muted); }
+.picker-steps { font-size: 0.7rem; color: var(--text-muted); font-family: var(--font-mono); }
+/* What's New */
+.whats-new-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent-red); display: inline-block; margin-left: 4px; animation: pulse-dot 2s infinite; }
+@keyframes pulse-dot { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- SIDEBAR -->
+  <nav class="sidebar">
+    <div class="sidebar-brand"><h1>Central Fabrication</h1><p>Command Center</p></div>
+    <div class="sidebar-section">
+      <div class="sidebar-section-label">Main</div>
+      <button class="nav-item active" data-view="jobs" onclick="switchView('jobs')"><span class="nav-icon">📋</span>Job Queue<span class="nav-badge" id="navJobCount">4</span></button>
+      <button class="nav-item" data-view="dashboard" onclick="switchView('dashboard')"><span class="nav-icon">📊</span>Dashboard</button>
+      <button class="nav-item" data-view="schedule" onclick="switchView('schedule')"><span class="nav-icon">📅</span>Schedule</button>
+      <button class="nav-item" data-view="performance" onclick="switchView('performance')"><span class="nav-icon">📈</span>Performance</button>
+      <button class="nav-item" data-view="shipping" onclick="switchView('shipping')"><span class="nav-icon">🚚</span>Shipping<span class="nav-badge warn">1</span></button>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-section-label">Tools</div>
+      <button class="nav-item" onclick="openNewJob()"><span class="nav-icon">＋</span>New Job<span class="nav-kbd">N</span></button>
+      <button class="nav-item" onclick="openWofPanel()"><span class="nav-icon">📂</span>WOF Lookup<span class="nav-kbd">W</span></button>
+      <button class="nav-item" onclick="showToast('Customer lookup coming soon')"><span class="nav-icon">👥</span>Customers</button>
+      <button class="nav-item" data-view="inventory" onclick="switchView('inventory')"><span class="nav-icon">🔩</span>Inventory<span class="nav-badge">5</span></button>
+    </div>
+    <div class="sidebar-section">
+      <button class="nav-item" onclick="openTourPicker()"><span class="nav-icon">❓</span>Take a Tour</button>
+      <button class="nav-item" onclick="showWhatsNew()"><span class="nav-icon">🎉</span>What's New<span class="whats-new-dot"></span></button>
+    </div>
+    <div class="sidebar-stats">
+      <div class="stat-row"><span class="stat-label">Today's Footage</span><span class="stat-val">4,847 ft</span></div>
+      <div class="stat-row"><span class="stat-label">Rolling Now</span><span class="stat-val">1</span></div>
+      <div class="stat-row"><span class="stat-label">Open Jobs</span><span class="stat-val">4</span></div>
+    </div>
+  </nav>
+
+  <div class="main">
+    <!-- TOP BAR -->
+    <div class="topbar">
+      <div class="search-box"><input id="searchInput" placeholder="Search by WON, customer, or job name..." oninput="filterJobs()"></div>
+      <button class="tb-btn" onclick="showDeadEnd('↻','Refresh','Reloads all live data from Google Sheets — jobs, inventory, schedules.','No backend in this demo.')">↻ Refresh</button>
+      <button class="tb-btn" onclick="showDeadEnd('🔍','Scan JOF','Opens the OCR pipeline to scan a physical Job Order Form and extract order data.','OCR requires Google Cloud Vision API.')">🔍 Scan JOF</button>
+      <button class="tb-btn green-accent" onclick="showDeadEnd('📊','Excel Order','Imports an order from an Excel spreadsheet (.xlsx) uploaded by the customer.','File upload requires backend.')">📊 Excel Order</button>
+      <button class="tb-btn primary" onclick="openNewJob()">＋ New WON</button>
+    </div>
+    <div class="demo-banner">🎯 Interactive Demo — explore with dummy data, no backend required.</div>
+
+    <!-- CONTENT -->
+    <div class="content">
+      <!-- JOBS VIEW -->
+      <div class="view active" id="view-jobs">
+        <div class="filter-bar">
+          <span class="chip active" onclick="setFilter('all',this)">All</span>
+          <span class="chip" onclick="setFilter('today',this)">Today</span>
+          <span class="chip" onclick="setFilter('tomorrow',this)">Tomorrow</span>
+          <span class="chip" onclick="setFilter('this week',this)">This Week</span>
+          <span class="chip" onclick="setFilter('unscheduled',this)">Unscheduled</span>
+          <span class="chip-sep"></span>
+          <span class="chip purple" onclick="setFilter('rolling',this)">🟣 Rolling</span>
+          <span class="chip red" onclick="setFilter('overdue',this)">🔴 Overdue</span>
+          <select class="sort-select" id="sortSelect" onchange="renderJobs()"><option>Priority</option><option>Schedule</option><option>Customer</option><option>WON</option></select>
+        </div>
+        <div class="jobs-grid" id="jobsGrid"></div>
+      </div>
+
+      <!-- DASHBOARD VIEW -->
+      <div class="view" id="view-dashboard">
+        <div class="stat-grid">
+          <div class="stat-card"><div class="s-value">4</div><div class="s-label">Today's Jobs</div><div class="s-sub">2 prioritized</div></div>
+          <div class="stat-card"><div class="s-value">4,847</div><div class="s-label">Total Footage</div><div class="s-sub">ft scheduled today</div></div>
+          <div class="stat-card"><div class="s-value">1</div><div class="s-label">Rolling Now</div><div class="s-sub">312 ft completed</div></div>
+          <div class="stat-card"><div class="s-value" style="color:var(--accent-red)">0</div><div class="s-label">Overdue</div><div class="s-sub">all on track</div></div>
+        </div>
+        <h3 style="font-size:0.9rem;margin-bottom:10px">Weekly Schedule</h3>
+        <div class="week-grid" id="weekGrid"></div>
+        <h3 style="font-size:0.9rem;margin-bottom:10px">Recent Activity</h3>
+        <div class="activity-list" id="activityList"></div>
+      </div>
+
+      <!-- SCHEDULE VIEW -->
+      <div class="view" id="view-schedule">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px">
+          <h3 style="font-size:1rem" id="schedTitle">This Week</h3>
+          <div style="display:flex;gap:4px;margin-left:auto">
+            <button class="chip active" onclick="setSchedView('week',this)">This Week</button>
+            <button class="chip" onclick="setSchedView('next',this)">Next Week</button>
+            <button class="chip" onclick="setSchedView('month',this)">Month</button>
+          </div>
+        </div>
+        <div id="schedContent"></div>
+      </div>
+
+      <!-- PERFORMANCE VIEW -->
+      <div class="view" id="view-performance">
+        <div class="perf-grid">
+          <div class="perf-card"><div class="p-value">4,847</div><div class="p-label">Daily</div></div>
+          <div class="perf-card"><div class="p-value">22,350</div><div class="p-label">Weekly</div></div>
+          <div class="perf-card"><div class="p-value">89,400</div><div class="p-label">Monthly</div></div>
+          <div class="perf-card"><div class="p-value">445K</div><div class="p-label">YTD</div></div>
+          <div class="perf-card highlight"><div class="p-value">538</div><div class="p-label">Ft/Hr</div></div>
+          <div class="perf-card"><div class="p-value">500</div><div class="p-label">Target</div></div>
+        </div>
+        <div class="spark-row">
+          <div class="spark-card"><div style="font-family:var(--font-mono);font-size:1.6rem;font-weight:700">538</div><div style="font-size:0.8rem;color:var(--text-secondary)">ft/hr average</div><div style="font-size:0.75rem;color:var(--accent-green);margin-top:4px">↑ 15% vs last week</div></div>
+          <div class="spark-card"><div style="font-size:0.75rem;color:var(--text-muted);margin-bottom:8px">20-DAY TREND</div><div class="spark-bars" id="sparkBars"></div></div>
+        </div>
+        <div class="metrics-grid">
+          <div class="metric-box"><div class="m-value">91%</div><div class="m-label">Efficiency</div></div>
+          <div class="metric-box"><div class="m-value">538</div><div class="m-label">Feet/Hour</div></div>
+          <div class="metric-box"><div class="m-value">3</div><div class="m-label">Crew Size</div></div>
+          <div class="metric-box"><div class="m-value">179</div><div class="m-label">Per-Person</div></div>
+          <div class="metric-box"><div class="m-value">9%</div><div class="m-label">Downtime</div></div>
+        </div>
+        <h3 style="font-size:0.9rem;margin-bottom:8px">Time Breakdown</h3>
+        <div class="time-bar">
+          <div class="time-seg" style="width:65%;background:var(--accent-purple)">Rolling 65%</div>
+          <div class="time-seg" style="width:12%;background:var(--accent-orange)">12%</div>
+          <div class="time-seg" style="width:8%;background:var(--accent-blue)">8%</div>
+          <div class="time-seg" style="width:6%;background:#64748b">6%</div>
+          <div class="time-seg" style="width:9%;background:var(--accent-amber)">9%</div>
+        </div>
+        <div class="time-legend">
+          <div class="time-legend-item"><div class="time-legend-dot" style="background:var(--accent-purple)"></div>Rolling</div>
+          <div class="time-legend-item"><div class="time-legend-dot" style="background:var(--accent-orange)"></div>Swap</div>
+          <div class="time-legend-item"><div class="time-legend-dot" style="background:var(--accent-blue)"></div>Change</div>
+          <div class="time-legend-item"><div class="time-legend-dot" style="background:#64748b"></div>Setup</div>
+          <div class="time-legend-item"><div class="time-legend-dot" style="background:var(--accent-amber)"></div>Pause</div>
+        </div>
+        <h3 style="font-size:0.9rem;margin-bottom:8px">Jobs Performance</h3>
+        <table class="perf-table" id="perfTable"></table>
+      </div>
+
+      <!-- SHIPPING VIEW -->
+      <div class="view" id="view-shipping">
+        <div class="stat-grid">
+          <div class="stat-card"><div class="s-value">1</div><div class="s-label">Needs Action</div></div>
+          <div class="stat-card"><div class="s-value">0</div><div class="s-label">In Progress</div></div>
+          <div class="stat-card"><div class="s-value">1</div><div class="s-label">Shipped/Picked</div></div>
+          <div class="stat-card"><div class="s-value" style="color:var(--accent-red)">2d</div><div class="s-label">Oldest Waiting</div></div>
+        </div>
+        <div id="shipContent"></div>
+      </div>
+
+      <!-- INVENTORY VIEW -->
+      <div class="view" id="view-inventory">
+        <div class="stat-grid">
+          <div class="stat-card"><div class="s-value">5</div><div class="s-label">Total Coils</div></div>
+          <div class="stat-card"><div class="s-value">9,990</div><div class="s-label">Total Footage</div></div>
+          <div class="stat-card"><div class="s-value">4</div><div class="s-label">Spec Groups</div></div>
+          <div class="stat-card"><div class="s-value" style="color:var(--accent-orange)">1</div><div class="s-label">Low Stock</div></div>
+        </div>
+        <div class="inv-alert low">⚠ Low stock: 5.9" × 14ga GALV — only 1 coil remaining (950 ft)</div>
+        <div id="invContent"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- NEW JOB MODAL -->
+<div class="modal-overlay" id="newJobModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <span class="modal-title">New WON</span>
+      <button class="tb-btn" onclick="showDeadEnd('📸','Auto-fill from JOF Scan','Runs the OCR pipeline on a scanned Job Order Form to auto-populate all fields.','OCR requires Google Cloud Vision API.')">📸 Auto-fill from JOF Scan</button>
+      <button class="tb-btn" onclick="startNewJobTour()">👨‍🎓 Tour</button>
+      <span style="font-size:0.7rem;color:var(--text-muted);margin-left:auto">Tab between fields · ↑↓ navigate · Enter select · Alt+A add line · Esc close</span>
+      <button class="modal-close" onclick="closeNewJob()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+        <div class="form-section blue" id="tourCustSection">
+          <div class="form-section-title">Customer & Job</div>
+          <div class="form-group"><label class="form-label">Customer Code (UPC)</label><input class="form-input" placeholder="e.g. HSB, MCCV, USB" value="APX"></div>
+          <div class="form-group"><label class="form-label">Destination / Job Name</label><input class="form-input" placeholder="e.g. RSEIDEL, PO4083" value="BUILDING-A"></div>
+          <div class="form-group"><label class="form-label">Work Order # (WON)</label><input class="form-input" style="font-family:var(--font-mono)" placeholder="Auto-generated" value="1006"></div>
+          <div class="form-group"><label class="form-label">Ship Date</label><input class="form-input" type="date"></div>
+        </div>
+        <div class="form-section steel" id="tourMatSection">
+          <div class="form-section-title">Material Specs</div>
+          <div class="form-group"><label class="form-label">Width</label><input class="form-input" value='9.9"'></div>
+          <div class="form-group"><label class="form-label">Gauge</label><input class="form-input" value="16ga"></div>
+          <div class="form-group"><label class="form-label">Steel Type</label><input class="form-input" value="GALV"></div>
+          <div class="form-group"><label class="form-label">Profile</label><input class="form-input" value="CEE"></div>
+          <div class="form-group"><label class="form-label">Total Footage</label><input class="form-input" style="font-family:var(--font-mono)" value="1,044" readonly><div class="form-hint">Auto-calculates from cut list</div></div>
+        </div>
+        <div class="form-section orange" id="tourSchedSection">
+          <div class="form-section-title">Scheduling</div>
+          <div class="form-group"><label class="form-label">Priority #</label><input class="form-input" type="number" placeholder="Lower = higher priority"></div>
+          <div class="form-group"><label class="form-label">Schedule</label><input class="form-input" value="Today"></div>
+          <div class="form-group"><label class="form-label">Needed By</label><input class="form-input" type="date"></div>
+        </div>
+        <div class="form-section green" id="tourDetailsSection">
+          <div class="form-section-title">Additional Details</div>
+          <div class="form-group"><label class="form-label">Shop</label><input class="form-input" value="Delivery"></div>
+          <div class="form-group"><label class="form-label">Holes</label><input class="form-input" placeholder="e.g. 10X2.5 or NP"></div>
+          <div class="form-group"><label class="form-label">Notes</label><textarea class="form-input" rows="2" placeholder="Special instructions..."></textarea></div>
+        </div>
+      </div>
+      <div class="form-section purple" id="tourCutSection" style="margin-top:8px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+          <div class="form-section-title" style="margin-bottom:0">Cut List</div>
+          <button class="tb-btn" onclick="addCutRow()">+ Add Line</button>
+        </div>
+        <div class="cl-header"><span>#</span><span>Part Name</span><span>Qty</span><span>Length</span><span>BN</span><span>LPP</span><span>TPP</span><span></span></div>
+        <div id="cutListRows"></div>
+        <div class="cl-total"><span style="font-size:0.8rem;color:var(--text-muted)">TOTAL</span><span class="cl-total-val" id="clTotal">1,044 ft · 26 pieces</span></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <span style="font-size:0.7rem;color:var(--text-muted)">Press Ctrl+Enter to submit</span>
+      <button class="tb-btn" onclick="showDeadEnd('📋','Create Job Only','Creates the job record in Daily Log and Job Status sheets without generating an import file.','No backend in this demo.')">Create Job Only</button>
+      <button class="tb-btn primary" onclick="showDeadEnd('✔','Create + Generate File','Creates the job AND generates the .txt import file for the ASC CNC machine.','No backend in this demo.')">✔ Create + Generate File</button>
+    </div>
+  </div>
+</div>
+
+<!-- WOF PANEL -->
+<div class="panel-backdrop" id="wofBackdrop" onclick="closeWofPanel()"></div>
+<div class="panel-overlay" id="wofPanel">
+  <div class="panel-header"><span style="font-weight:700">WOF Lookup</span><button class="modal-close" onclick="closeWofPanel()">✕</button></div>
+  <div class="panel-body">
+    <div id="wofSearchView">
+      <input class="form-input" id="wofSearch" placeholder="Search by WON, customer, or job name..." oninput="searchWof()" style="margin-bottom:12px">
+      <div id="wofStatus" style="font-size:0.75rem;color:var(--text-muted);margin-bottom:8px"></div>
+      <div id="wofResults"></div>
+    </div>
+    <div id="wofDetailView" style="display:none">
+      <a href="#" onclick="backToWofSearch();return false" style="color:var(--accent-blue);font-size:0.85rem;text-decoration:none">← Back to results</a>
+      <div id="wofDetailContent" style="margin-top:12px"></div>
+    </div>
+  </div>
+</div>
+
+<!-- TOUR PICKER -->
+<div class="picker-overlay" id="tourPicker">
+  <div class="picker-box">
+    <div class="picker-title">👨‍🎓 Choose a Tour</div>
+    <div class="picker-sub">Pick the walkthrough you'd like to see:</div>
+    <div id="tourPickerList"></div>
+    <button class="tb-btn" onclick="closeTourPicker()" style="width:100%;margin-top:8px">Cancel</button>
+  </div>
+</div>
+
+<!-- WHATS NEW -->
+<div class="picker-overlay" id="whatsNewModal">
+  <div class="picker-box">
+    <div class="picker-title">🎉 What's New — v1.2</div>
+    <div class="picker-sub">February 2026</div>
+    <div style="text-align:left;font-size:0.85rem;color:var(--text-secondary);line-height:1.6;margin-bottom:16px">
+      <p style="margin-bottom:8px"><strong>Guided Tours</strong> — Every view now has an interactive walkthrough. Click "Take a Tour" in the sidebar to get started.</p>
+      <p style="margin-bottom:8px"><strong>Punch Pattern Help</strong> — The New Job form now includes LPP/TPP dropdowns with customer-specific punch codes and custom punch entry.</p>
+      <p style="margin-bottom:8px"><strong>Coil Filter</strong> — Match jobs to available coil specs directly from the Job Queue.</p>
+      <p><strong>Priority Editor</strong> — Click any priority badge to set, change, or clear job priority inline.</p>
+    </div>
+    <button class="tb-btn primary" onclick="closeWhatsNew()" style="width:100%">Got it!</button>
+  </div>
+</div>
+
+<!-- WELCOME -->
+<div class="welcome-overlay" id="welcomeModal">
+  <div class="welcome-box">
+    <div class="welcome-title">Welcome to SheetsBrain Command Center</div>
+    <div class="welcome-sub">This interactive demo showcases the production control system built for Central Fabrication. Explore every view, open forms, run tours — all with dummy data, no backend required.</div>
+    <div class="welcome-actions">
+      <button class="tb-btn primary" onclick="closeWelcome(true)">🎓 Start Guided Tour</button>
+      <button class="tb-btn" onclick="closeWelcome(false)">Explore on my own</button>
+    </div>
+  </div>
+</div>
+
+<!-- DEAD END -->
+<div class="dead-end-overlay" id="deadEnd">
+  <div class="dead-end-box">
+    <div class="de-emoji" id="deEmoji"></div>
+    <div class="de-title" id="deTitle"></div>
+    <hr class="de-hr">
+    <p class="de-text"><strong>LIVE SYSTEM:</strong> <span id="deLive"></span></p>
+    <p class="de-text"><strong>DEMO LIMITATION:</strong> <span id="deLimit"></span></p>
+    <button class="tb-btn" onclick="closeDeadEnd()" style="width:100%;margin-top:12px">Close</button>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- TOUR OVERLAY -->
+<div class="tour-overlay-bg" id="tourOverlayBg" onclick="endTour()"></div>
+<div class="tour-tooltip" id="tourTooltip">
+  <div class="tour-title" id="tourTitleEl"></div>
+  <div class="tour-body" id="tourBodyEl"></div>
+  <div class="tour-footer">
+    <span class="tour-step-count" id="tourStepCount"></span>
+    <div class="tour-btns">
+      <button class="tour-btn skip" onclick="endTour()">Skip</button>
+      <button class="tour-btn next" id="tourNextBtn" onclick="nextTourStep()">Next →</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── DATA ──
+const JOBS=[
+  {won:1001,customer:'Apex Structures',profile:'CEE',gauge:'16ga',width:'9.9"',length:"14'6\"",qty:48,footage:696,status:'ROLLING',schedule:'today',priority:1,completed:312,shop:'Delivery',notes:'Rush order — customer needs by Friday'},
+  {won:1002,customer:'Apex Structures',profile:'ZEE',gauge:'16ga',width:'9.9"',length:"12'",qty:36,footage:432,status:'PENDING',schedule:'today',priority:2,completed:0,shop:'Delivery',notes:''},
+  {won:1003,customer:'Ridgeline Supply',profile:'BA',gauge:'14ga',width:'11.9"',length:"20'",qty:24,footage:480,status:'PENDING',schedule:'tomorrow',priority:3,completed:0,shop:'Pickup',notes:''},
+  {won:1004,customer:'Ironwood Builders',profile:'CEE',gauge:'12ga',width:'13.9"',length:"10'",qty:60,footage:600,status:'DONE',schedule:'today',priority:null,completed:600,shop:'Delivery',notes:'Completed ahead of schedule'},
+  {won:1005,customer:'Apex Structures',profile:'EVE STRUT',gauge:'14ga',width:'5.9"',length:"8'",qty:72,footage:576,status:'PAUSED_COIL',schedule:'this week',priority:null,completed:288,shop:'Will Call',notes:'Waiting on coil delivery'}
+];
+const COILS=[
+  {tag:'C-101',gauge:'16ga',width:'9.9"',type:'GALV',footage:2840,location:'WEST ROW',date:'2026-03-28'},
+  {tag:'C-102',gauge:'16ga',width:'9.9"',type:'GALV',footage:1120,location:'WEST ROW',date:'2026-04-01'},
+  {tag:'C-103',gauge:'14ga',width:'11.9"',type:'RO',footage:3200,location:'EAST ROW',date:'2026-03-15'},
+  {tag:'C-104',gauge:'12ga',width:'13.9"',type:'RO',footage:1880,location:'BACK ROOM',date:'2026-03-20'},
+  {tag:'C-105',gauge:'14ga',width:'5.9"',type:'GALV',footage:950,location:'EAST ROW',date:'2026-04-02'}
+];
+const WOFS=[
+  {won:1001,customer:'APX',jobName:'BUILDING-A',footage:696,profile:'CEE',lines:[{part:'WALL-A',qty:12,len:'14.5',bn:1,lpp:'HLL',tpp:'HES'},{part:'WALL-B',qty:8,len:'12',bn:1,lpp:'HEP',tpp:'HSL'},{part:'RAFTER-1',qty:6,len:'20',bn:2,lpp:'HLL',tpp:'HLL'}],created:'2026-04-07'},
+  {won:1002,customer:'APX',jobName:'BUILDING-A-Z',footage:432,profile:'ZEE',lines:[{part:'PURLIN-1',qty:18,len:'12',bn:1,lpp:'HLL',tpp:'HLL'},{part:'PURLIN-2',qty:18,len:'12',bn:2,lpp:'HLL',tpp:'HLL'}],created:'2026-04-07'},
+  {won:1003,customer:'RDG',jobName:'WAREHOUSE-C',footage:480,profile:'BA',lines:[{part:'GIRT-1',qty:24,len:'20',bn:1,lpp:'HEP',tpp:'HES'}],created:'2026-04-08'}
+];
+const ACTIVITY=[
+  {text:'WON 1001 started rolling — crew: Alex, Jordan',type:'rolling',time:'10:42 AM'},
+  {text:'WON 1004 marked DONE — 600 ft completed',type:'completed',time:'9:58 AM'},
+  {text:'WON 1003 priority set to #3',type:'priority',time:'9:30 AM'},
+  {text:'WON 1005 paused — COIL CHANGE',type:'paused',time:'9:15 AM'},
+  {text:'WON 1002 created by secretary',type:'created',time:'8:45 AM'},
+  {text:'WON 1001 priority set to #1',type:'priority',time:'8:30 AM'},
+  {text:'WON 1004 started rolling — crew: Marcus, Riley, Sam',type:'rolling',time:'8:15 AM'},
+  {text:'Daily schedule loaded — 4 jobs, 2,784 ft',type:'created',time:'7:00 AM'}
+];
+const CUT_LIST_DEMO=[
+  {part:'WALL-A',qty:12,len:'14.5',bn:1,lpp:'HLL',tpp:'HES'},
+  {part:'WALL-B',qty:8,len:'12',bn:1,lpp:'HEP',tpp:'HSL'},
+  {part:'RAFTER-1',qty:6,len:'20',bn:2,lpp:'HLL',tpp:'HLL'}
+];
+
+// ── STATE ──
+let currentView='jobs',currentFilter='all',expandedCard=null,schedViewMode='week';
+let tourActive=false,tourIdx=0,tourCurrentSteps=[];
+
+// ── VIEW SWITCHING ──
+function switchView(v){
+  currentView=v;
+  document.querySelectorAll('.view').forEach(el=>el.classList.remove('active'));
+  document.getElementById('view-'+v).classList.add('active');
+  document.querySelectorAll('.nav-item[data-view]').forEach(el=>el.classList.toggle('active',el.dataset.view===v));
+  if(v==='dashboard')renderDashboard();
+  if(v==='schedule')renderSchedule();
+  if(v==='performance')renderPerformance();
+  if(v==='shipping')renderShipping();
+  if(v==='inventory')renderInventory();
+  if(v==='jobs')renderJobs();
+}
+
+// ── JOBS VIEW ──
+function setFilter(f,el){currentFilter=f;document.querySelectorAll('.filter-bar .chip').forEach(c=>c.classList.remove('active'));if(el)el.classList.add('active');renderJobs();}
+function filterJobs(){renderJobs();}
+function renderJobs(){
+  let jobs=[...JOBS];const q=(document.getElementById('searchInput').value||'').toLowerCase();
+  if(q)jobs=jobs.filter(j=>(j.won+'').includes(q)||j.customer.toLowerCase().includes(q)||j.profile.toLowerCase().includes(q));
+  if(currentFilter==='today')jobs=jobs.filter(j=>j.schedule==='today');
+  else if(currentFilter==='tomorrow')jobs=jobs.filter(j=>j.schedule==='tomorrow');
+  else if(currentFilter==='this week')jobs=jobs.filter(j=>j.schedule==='this week');
+  else if(currentFilter==='rolling')jobs=jobs.filter(j=>j.status==='ROLLING');
+  else if(currentFilter==='overdue')jobs=jobs.filter(j=>false);
+  const sort=document.getElementById('sortSelect').value;
+  if(sort==='Priority')jobs.sort((a,b)=>(a.priority||99)-(b.priority||99));
+  else if(sort==='Customer')jobs.sort((a,b)=>a.customer.localeCompare(b.customer));
+  else if(sort==='WON')jobs.sort((a,b)=>a.won-b.won);
+  const grid=document.getElementById('jobsGrid');grid.innerHTML='';
+  if(!jobs.length){grid.innerHTML='<div style="text-align:center;padding:40px;color:var(--text-muted)">📭 No jobs match this filter</div>';return;}
+  jobs.forEach(j=>{
+    const gc=j.gauge==='12ga'?'gauge-12ga':j.gauge==='14ga'?'gauge-14ga':'gauge-16ga';
+    const sc=j.status==='ROLLING'?'rolling':j.status==='DONE'?'done':j.status.startsWith('PAUSED')?'paused':'pending';
+    const sl=j.schedule==='today'?'schedule-today':j.schedule==='tomorrow'?'schedule-tomorrow':'';
+    const pct=j.footage>0?Math.round(j.completed/j.footage*100):0;
+    const ftTag=pct>0&&pct<100?j.footage.toLocaleString()+' ft ('+pct+'% done)':j.footage.toLocaleString()+' ft';
+    const isExp=expandedCard===j.won;
+    let html='<div class="job-card" onclick="toggleExpand('+j.won+')">';
+    html+='<div class="priority-badge '+(j.priority?'set':'unset')+'" onclick="event.stopPropagation();editPriority('+j.won+')" title="Click to edit priority">'+(j.priority?'#'+j.priority:'—')+'</div>';
+    html+='<div class="job-body"><div class="job-title"><span class="job-won">'+j.won+'</span><span class="job-customer">'+j.customer+'</span></div>';
+    html+='<div class="job-name">'+j.profile+' — '+j.qty+' pcs × '+j.length+'</div>';
+    html+='<div class="job-meta"><span class="meta-tag meta-specs">'+j.width+' · <span class="'+gc+'">'+j.gauge+'</span></span><span class="meta-tag meta-profile">'+j.profile+'</span><span class="meta-tag meta-footage">'+ftTag+'</span></div>';
+    html+='</div><div class="job-right"><span class="status-badge status-'+sc+'">'+j.status.replace('PAUSED_','⏸ ')+'</span><span class="schedule-label '+sl+'">'+j.schedule+'</span></div></div>';
+    html+='<div class="job-detail'+(isExp?' open':'')+'" id="detail-'+j.won+'"><div class="detail-grid"><div class="detail-item"><div class="detail-label">Total Footage</div><div class="detail-value">'+j.footage.toLocaleString()+' ft</div></div><div class="detail-item"><div class="detail-label">Completed</div><div class="detail-value">'+j.completed.toLocaleString()+' ft</div></div><div class="detail-item"><div class="detail-label">Remaining</div><div class="detail-value">'+(j.footage-j.completed).toLocaleString()+' ft</div></div><div class="detail-item"><div class="detail-label">Shop</div><div class="detail-value">'+(j.shop||'—')+'</div></div></div>'+(j.notes?'<div style="font-size:0.8rem;color:var(--text-secondary);margin-bottom:8px">Notes: '+j.notes+'</div>':'')+'<div class="detail-actions"><button class="detail-btn" onclick="event.stopPropagation();showToast(\'Edit coming soon\')">Edit Job</button><button class="detail-btn" onclick="event.stopPropagation();showToast(\'Status change coming soon\')">Change Status</button><button class="detail-btn" onclick="event.stopPropagation();showDeadEnd(\'👁\',\'View Scan\',\'Opens the original scanned JOF image from Google Drive.\',\'No Drive access in demo.\')">👁 View Scan</button></div></div>';
+    grid.innerHTML+=html;
+  });
+}
+function toggleExpand(won){expandedCard=expandedCard===won?null:won;renderJobs();}
+function editPriority(won){const p=prompt('Set priority for WON '+won+' (number, or empty to clear):');if(p===null)return;const job=JOBS.find(j=>j.won===won);if(job){job.priority=p?parseInt(p):null;renderJobs();showToast('Priority '+(p?'set to #'+p:'cleared')+' for WON '+won);}}
+
+// ── DASHBOARD ──
+function renderDashboard(){
+  const wg=document.getElementById('weekGrid');wg.innerHTML='';
+  const days=['Mon','Tue','Wed','Thu','Fri'];const today=new Date().getDay();
+  const dayJobs=[[JOBS[0],JOBS[1],JOBS[3]],[JOBS[2]],[JOBS[4]],[],[]];
+  days.forEach((d,i)=>{
+    let html='<div class="week-col'+(i===(today<=5&&today>=1?today-1:0)?' is-today':'')+'"><div class="week-col-header"><span>'+d+'</span><span style="font-family:var(--font-mono)">'+dayJobs[i].length+'</span></div>';
+    dayJobs[i].forEach(j=>{html+='<div class="week-job"><div class="wj-won">'+j.won+'</div><div class="wj-name">'+j.customer+'</div></div>';});
+    wg.innerHTML+=html+'</div>';
+  });
+  const al=document.getElementById('activityList');al.innerHTML='';
+  const dotColors={rolling:'var(--accent-purple)',completed:'var(--accent-green)',priority:'var(--accent-blue)',paused:'var(--accent-amber)',created:'var(--color-steel)'};
+  ACTIVITY.forEach(a=>{al.innerHTML+='<div class="activity-item"><div class="activity-dot" style="background:'+dotColors[a.type]+'"></div><div>'+a.text+'</div><div class="activity-time">'+a.time+'</div></div>';});
+}
+
+// ── SCHEDULE ──
+function setSchedView(mode,el){schedViewMode=mode;document.querySelectorAll('#view-schedule .chip').forEach(c=>c.classList.remove('active'));if(el)el.classList.add('active');renderSchedule();}
+function renderSchedule(){
+  const c=document.getElementById('schedContent');
+  if(schedViewMode==='month'){
+    const now=new Date(),y=now.getFullYear(),m=now.getMonth(),first=new Date(y,m,1),last=new Date(y,m+1,0),startDay=first.getDay();
+    let h='<div class="month-grid">';
+    ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].forEach(d=>h+='<div class="month-header">'+d+'</div>');
+    for(let i=0;i<startDay;i++)h+='<div class="month-day outside"></div>';
+    for(let d=1;d<=last.getDate();d++){
+      const isToday=d===now.getDate();const jc=d===now.getDate()?3:d===now.getDate()+1?1:d%4===0?1:0;
+      h+='<div class="month-day'+(isToday?' today':'')+'"><div class="month-day-num">'+d+'</div>';
+      if(jc>0)h+='<div class="month-job" style="background:rgba(59,130,246,0.15);color:var(--accent-blue)">'+jc+' job'+(jc>1?'s':'')+'</div>';
+      h+='</div>';
+    }
+    c.innerHTML=h+'</div>';
+  } else {
+    // Reuse week grid from dashboard
+    c.innerHTML='<div class="week-grid" id="schedWeek"></div>';
+    const wg=document.getElementById('schedWeek');
+    const days=['Mon','Tue','Wed','Thu','Fri'];const today=new Date().getDay();
+    const dayJobs=schedViewMode==='next'?[[],[JOBS[2]],[],[],[]]:[[JOBS[0],JOBS[1],JOBS[3]],[JOBS[2]],[JOBS[4]],[],[]];
+    days.forEach((d,i)=>{
+      let h='<div class="week-col'+(schedViewMode==='week'&&i===(today<=5&&today>=1?today-1:0)?' is-today':'')+'"><div class="week-col-header"><span>'+d+'</span><span style="font-family:var(--font-mono)">'+dayJobs[i].length+'</span></div>';
+      dayJobs[i].forEach(j=>{h+='<div class="week-job"><div class="wj-won">'+j.won+'</div><div class="wj-name">'+j.customer+'</div></div>';});
+      wg.innerHTML+=h+'</div>';
+    });
+  }
+}
+
+// ── PERFORMANCE ──
+function renderPerformance(){
+  // Sparkline
+  const bars=document.getElementById('sparkBars');bars.innerHTML='';
+  const data=[420,510,480,530,490,0,0,520,545,510,480,500,0,0,538,520,490,510,530,538];
+  const max=Math.max(...data);
+  data.forEach((v,i)=>{const h=v>0?Math.round(v/max*100):2;bars.innerHTML+='<div class="spark-bar'+(i===data.length-1?' today':'')+'" style="height:'+h+'%"></div>';});
+  // Perf table
+  const pt=document.getElementById('perfTable');
+  pt.innerHTML='<tr><th>WON</th><th>Customer</th><th style="text-align:right">Footage</th><th>Time</th><th>Efficiency</th><th style="text-align:right">F/Hr</th></tr>';
+  JOBS.filter(j=>j.completed>0).forEach(j=>{pt.innerHTML+='<tr><td style="font-family:var(--font-mono);color:var(--color-steel)">'+j.won+'</td><td>'+j.customer+'</td><td style="text-align:right;font-family:var(--font-mono)">'+j.completed.toLocaleString()+'</td><td style="color:var(--text-secondary)">'+Math.round(j.completed/538*60)+'m</td><td style="font-family:var(--font-mono)">'+Math.round(85+Math.random()*10)+'%</td><td style="text-align:right;font-family:var(--font-mono);color:var(--accent-blue)">'+Math.round(500+Math.random()*80)+'</td></tr>';});
+}
+
+// ── SHIPPING ──
+function renderShipping(){
+  const c=document.getElementById('shipContent');
+  c.innerHTML='<div class="ship-section"><div class="ship-section-header"><span>📦</span><span class="ship-section-title">Needs Action</span><span class="ship-section-count">1</span></div>';
+  c.innerHTML+='<div class="ship-card" id="ship1004"><div class="ship-card-header" onclick="toggleShip(\'ship1004\')"><span class="ship-customer">Ironwood Builders</span><span class="ship-type delivery">Delivery</span><span class="ship-age" style="color:var(--accent-red)">2d</span><span class="ship-chevron">▾</span></div><div class="ship-card-body"><div class="ship-won-row"><span style="font-family:var(--font-mono);color:var(--color-steel)">1004</span><span style="font-family:var(--font-mono)">600 ft</span><span>CEE</span><span class="status-badge status-done">DONE</span></div><div class="ship-actions"><button class="tb-btn" onclick="showDeadEnd(\'🚚\',\'Mark Shipped\',\'Updates the shipping status and notifies the customer.\',\'No backend in demo.\')">Mark Shipped</button><button class="tb-btn" onclick="showToast(\'Switch type coming soon\')">Switch Type</button></div></div></div></div>';
+  c.innerHTML+='<div class="ship-section"><div class="ship-section-header"><span>✅</span><span class="ship-section-title">Shipped/Picked</span><span class="ship-section-count">1</span></div><div class="ship-card"><div class="ship-card-header" onclick="this.parentElement.classList.toggle(\'expanded\')"><span class="ship-customer">Ridgeline Supply</span><span class="ship-type shipped">Shipped</span><span class="ship-age">5d</span><span class="ship-chevron">▾</span></div><div class="ship-card-body"><div class="ship-won-row"><span style="font-family:var(--font-mono);color:var(--color-steel)">998</span><span style="font-family:var(--font-mono)">340 ft</span><span>BA</span><span class="status-badge status-done">DONE</span></div></div></div></div>';
+}
+function toggleShip(id){document.getElementById(id).classList.toggle('expanded');}
+
+// ── INVENTORY ──
+function renderInventory(){
+  const groups={};
+  COILS.forEach(c=>{const k=c.width+' × '+c.gauge+' '+c.type;if(!groups[k])groups[k]={specs:k,type:c.type,coils:[]};groups[k].coils.push(c);});
+  const ic=document.getElementById('invContent');ic.innerHTML='';
+  Object.values(groups).forEach(g=>{
+    const totalFt=g.coils.reduce((s,c)=>s+c.footage,0);
+    const isLow=g.coils.length<=1;
+    let h='<div class="inv-group" onclick="this.classList.toggle(\'expanded\')"><div class="inv-group-header"><span class="inv-chevron">›</span><span class="inv-specs">'+g.specs+'</span><span class="inv-type-badge '+(g.type==='GALV'?'galv':'ro')+'">'+g.type+'</span><span class="inv-count">'+g.coils.length+' coils · '+totalFt.toLocaleString()+' ft</span><span class="inv-watch" onclick="event.stopPropagation();this.classList.toggle(\'watched\')">👁</span></div><div class="inv-group-body"><table class="inv-table"><tr><th>Tag</th><th>Footage</th><th>Location</th><th>Added</th></tr>';
+    g.coils.forEach(c=>{h+='<tr><td style="font-family:var(--font-mono);color:var(--color-steel)">'+c.tag+'</td><td style="font-family:var(--font-mono)">'+c.footage.toLocaleString()+' ft</td><td style="font-size:0.75rem;color:var(--text-secondary)">'+c.location+'</td><td style="font-size:0.75rem;color:var(--text-muted)">'+c.date+'</td></tr>';});
+    ic.innerHTML+=h+'</table></div></div>';
+  });
+}
+
+// ── NEW JOB MODAL ──
+function openNewJob(){document.getElementById('newJobModal').classList.add('open');renderCutList();}
+function closeNewJob(){document.getElementById('newJobModal').classList.remove('open');}
+function renderCutList(){
+  const rows=document.getElementById('cutListRows');rows.innerHTML='';
+  CUT_LIST_DEMO.forEach((r,i)=>{
+    rows.innerHTML+='<div class="cl-row"><span class="cl-num">'+(i+1)+'</span><input value="'+r.part+'"><input type="number" value="'+r.qty+'" style="width:100%"><input value="'+r.len+'" style="width:100%"><input type="number" value="'+r.bn+'" style="width:100%"><select><option>'+r.lpp+'</option><option>HLL</option><option>HEP</option><option>HES</option><option>HSL</option><option>ZEP</option><option>NP</option></select><select><option>'+r.tpp+'</option><option>HLL</option><option>HEP</option><option>HES</option><option>HSL</option><option>ZEP</option><option>NP</option></select><button class="cl-del" onclick="this.parentElement.remove()">✕</button></div>';
+  });
+}
+function addCutRow(){
+  const rows=document.getElementById('cutListRows');const n=rows.children.length+1;
+  rows.innerHTML+='<div class="cl-row"><span class="cl-num">'+n+'</span><input placeholder="Part name"><input type="number" placeholder="Qty" style="width:100%"><input placeholder="Length" style="width:100%"><input type="number" placeholder="BN" style="width:100%"><select><option>HLL</option><option>HEP</option><option>HES</option><option>HSL</option><option>ZEP</option><option>NP</option></select><select><option>HLL</option><option>HEP</option><option>HES</option><option>HSL</option><option>ZEP</option><option>NP</option></select><button class="cl-del" onclick="this.parentElement.remove()">✕</button></div>';
+}
+
+// ── WOF PANEL ──
+function openWofPanel(){document.getElementById('wofPanel').classList.add('open');document.getElementById('wofBackdrop').classList.add('open');document.getElementById('wofSearchView').style.display='block';document.getElementById('wofDetailView').style.display='none';}
+function closeWofPanel(){document.getElementById('wofPanel').classList.remove('open');document.getElementById('wofBackdrop').classList.remove('open');}
+function searchWof(){
+  const q=(document.getElementById('wofSearch').value||'').toLowerCase();
+  const res=WOFS.filter(w=>(w.won+'').includes(q)||w.customer.toLowerCase().includes(q)||w.jobName.toLowerCase().includes(q));
+  document.getElementById('wofStatus').textContent=res.length+' result'+(res.length!==1?'s':'');
+  const c=document.getElementById('wofResults');c.innerHTML='';
+  res.forEach(w=>{c.innerHTML+='<div class="wof-card" onclick="showWofDetail('+w.won+')"><div style="display:flex;justify-content:space-between"><span class="wof-won">'+w.won+'</span><span style="font-size:0.75rem;color:var(--text-muted)">'+w.created+'</span></div><div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><span class="meta-tag meta-specs">'+w.customer+'</span><span class="meta-tag meta-profile">'+w.profile+'</span><span class="meta-tag meta-footage">'+w.footage+' ft</span></div></div>';});
+}
+function showWofDetail(won){
+  const w=WOFS.find(x=>x.won===won);if(!w)return;
+  document.getElementById('wofSearchView').style.display='none';
+  document.getElementById('wofDetailView').style.display='block';
+  let h='<div style="font-family:var(--font-mono);font-size:1.3rem;font-weight:700">'+w.won+'</div><div style="color:var(--text-secondary);margin-bottom:12px">'+w.customer+' — '+w.jobName+' — '+w.footage+' ft</div>';
+  h+='<table class="inv-table" style="margin-bottom:14px"><tr><th>Part</th><th>Length</th><th>Qty</th><th>BN</th><th>LPP</th><th>TPP</th></tr>';
+  w.lines.forEach(l=>{h+='<tr><td>'+l.part+'</td><td style="font-family:var(--font-mono)">'+l.len+'</td><td style="font-family:var(--font-mono)">'+l.qty+'</td><td style="font-family:var(--font-mono)">'+l.bn+'</td><td>'+l.lpp+'</td><td>'+l.tpp+'</td></tr>';});
+  h+='</table><div style="display:flex;gap:8px"><button class="tb-btn" onclick="showDeadEnd(\'⬇\',\'Download .txt\',\'Generates and downloads the ASC import file for this work order.\',\'No file generation in demo.\')">⬇ Download .txt</button><button class="tb-btn" onclick="showToast(\'Import walkthrough: 5 steps — File Downloaded → Open Access → Select File → Click Import → Add Punches\')">Show Import Steps</button></div>';
+  document.getElementById('wofDetailContent').innerHTML=h;
+}
+function backToWofSearch(){document.getElementById('wofSearchView').style.display='block';document.getElementById('wofDetailView').style.display='none';}
+
+// ── TOUR SYSTEM ──
+const TOUR_CATALOG={
+  jobs:{name:'Job Queue Tour',icon:'📋',desc:'Navigate the job queue, filters, and cards',steps:[
+    {target:'.tb-btn.primary',title:'Create a New Job',body:'This button opens the full job creation form — customer details, material specs, scheduling, and the cut list. In the live system, it also integrates with the OCR pipeline to auto-fill from scanned order forms.'},
+    {target:'.priority-badge',title:'Set Priority',body:'Click any priority badge to assign a number — lower means higher priority. The shop floor sees these numbers and rolls jobs in order. Before this, priority was communicated verbally and often lost.'},
+    {target:'.filter-bar',title:'Filter Your Jobs',body:'These chips instantly filter the job queue — by schedule day, rolling status, or overdue flag. The office uses this dozens of times a day to focus on what matters right now.'},
+    {target:'#searchInput',title:'Search Anything',body:'Type a WON number, customer name, or job name and the queue filters in real time. No more scrolling through spreadsheet rows to find a specific order.'},
+    {target:'.job-card',title:'Job Cards',body:'Each card shows everything at a glance — WON, customer, specs, footage, status badge, and schedule. Click to expand for full details, notes, and action buttons.'},
+    {target:'#sortSelect',title:'Sort Options',body:'Reorder the queue by priority, schedule date, customer name, or WON number. Different views for different workflows — priority for the shop floor, customer for billing.'},
+    {target:'.chip:last-child',title:'Filter by Status',body:'Quickly isolate rolling or overdue jobs. The rolling filter shows what\'s actively on the machine right now. The overdue filter catches anything that should have shipped already.'}
+  ]},
+  dashboard:{name:'Dashboard Tour',icon:'📊',desc:'Daily summary and activity feed',steps:[
+    {target:'.stat-grid',title:'Daily Summary',body:'Four key numbers that tell the day\'s story — scheduled jobs, total footage, what\'s rolling now, and overdue count. The office checks this first thing every morning.'},
+    {target:'#weekGrid',title:'Weekly Schedule',body:'A visual timeline of the week with jobs placed on their scheduled days. Today\'s column is highlighted. This replaced a physical whiteboard that was always out of date.'},
+    {target:'#activityList',title:'Recent Activity',body:'A real-time feed of everything happening in the system — jobs created, status changes, priority updates. The office uses this to stay aware without constantly checking each job.'}
+  ]},
+  schedule:{name:'Schedule Tour',icon:'📅',desc:'Weekly and monthly planning views',steps:[
+    {target:'#schedContent',title:'Weekly View',body:'Five columns showing Monday through Friday with jobs placed on their scheduled days. Click any job to see details. This is the planning view the office uses for the week ahead.'},
+    {target:'.chip:last-child',title:'Month View',body:'Toggle to a full calendar grid to see the bigger picture. Each day shows job counts and color-coded status. Essential for capacity planning and customer commitments.'},
+    {target:'.week-job',title:'Scheduled Jobs',body:'Each job entry shows the WON and customer. In the live system, these are drag-and-drop for rescheduling. The color indicates status — blue for scheduled, purple for rolling.'}
+  ]},
+  performance:{name:'Performance Tour',icon:'📈',desc:'Footage tracking and shop metrics',steps:[
+    {target:'.perf-grid',title:'Footage Output',body:'Six cards showing production volume at every scale — daily, weekly, monthly, YTD, current pace, and target. The highlighted card shows today\'s rate against the shop\'s goal.'},
+    {target:'.metrics-grid',title:'Shop Performance',body:'Five core metrics that measure the shop\'s health — efficiency, rate, crew size, per-person output, and downtime. These numbers drive conversations about staffing and scheduling.'},
+    {target:'.time-bar',title:'Time Breakdown',body:'A horizontal bar showing exactly how the day\'s hours were spent. Purple is productive rolling time; everything else is overhead. The goal is to maximize that purple bar.'}
+  ]},
+  shipping:{name:'Shipping Tour',icon:'🚚',desc:'Fulfillment tracking and actions',steps:[
+    {target:'.stat-grid',title:'Shipping Overview',body:'Four numbers showing the shipping pipeline — what needs attention, what\'s in progress, what\'s shipped, and how long the oldest order has been waiting.'},
+    {target:'.ship-card',title:'Shipping Cards',body:'Each card represents a customer delivery. Click to expand and see individual WONs, footage, and action buttons. Mark shipped or switch between delivery and pickup.'},
+    {target:'.ship-actions',title:'Ship Actions',body:'Mark Shipped updates the status and records the ship date. Switch Type changes between delivery and pickup — sometimes customers change their mind about how they want the steel.'}
+  ]},
+  inventory:{name:'Inventory Tour',icon:'🔩',desc:'Coil stock and low-stock alerts',steps:[
+    {target:'.stat-grid',title:'Inventory Overview',body:'Four key numbers — total coils on hand, total footage across all coils, number of unique spec groups, and how many specs are running low. The low stock count drives ordering decisions.'},
+    {target:'.inv-alert',title:'Stock Alerts',body:'The system monitors inventory levels and surfaces warnings when a spec group drops below threshold. Orange means low stock; red means critical. This prevents the shop from running out mid-job.'},
+    {target:'.inv-watch',title:'Watch a Spec',body:'Click the eye icon to add a spec group to your watchlist. Watched specs get priority alerts and show up in the sidebar stats. Use this for your highest-volume specifications.'},
+    {target:'.inv-group',title:'Spec Groups',body:'Coils are grouped by matching specifications — same width, gauge, and type. Click to expand and see individual coils with footage, location, and date added.'},
+    {target:'.inv-type-badge',title:'Type Badges',body:'Color-coded badges make steel type instantly visible — blue for GALV, red for RO. This carries through the entire system so you never mix up material types.'}
+  ]},
+  newjob:{name:'New Job & Punch Patterns',icon:'✏️',desc:'Full job creation form walkthrough',steps:[
+    {target:'#tourCustSection',title:'Customer & Job',body:'Start with the customer code and destination. The system auto-completes from known customers. The WON field auto-generates the next sequential number but can be overridden.'},
+    {target:'#tourMatSection',title:'Material Specs',body:'Width, gauge, steel type, and profile define what gets rolled. Total footage auto-calculates from the cut list below. Material code auto-fills from the width + gauge combination.'},
+    {target:'#tourSchedSection',title:'Scheduling',body:'Priority number determines roll order on the shop floor — lower is higher priority. Schedule sets which day the job runs. Needed By is the customer\'s deadline for flagging overdue jobs.'},
+    {target:'#tourDetailsSection',title:'Additional Details',body:'Shop type (Delivery, Pickup, Will Call) determines how the steel leaves the building. Holes field captures punch specifications. Notes field is for anything else the shop needs to know.'},
+    {target:'#tourCutSection',title:'Cut List — The Heart of the Job',body:'Every piece that needs to be cut from this job goes here. The cut list drives the import file that tells the CNC machine exactly what to produce. This is where the order becomes actionable.'}
+  ]}
+};
+
+function openTourPicker(){
+  const list=document.getElementById('tourPickerList');list.innerHTML='';
+  const viewTours={jobs:['jobs','newjob'],dashboard:['dashboard'],schedule:['schedule'],performance:['performance'],shipping:['shipping'],inventory:['inventory']};
+  const tours=viewTours[currentView]||['jobs'];
+  tours.forEach(key=>{
+    const t=TOUR_CATALOG[key];
+    list.innerHTML+='<div class="picker-item" onclick="closeTourPicker();startTour(\''+key+'\')"><span class="picker-icon">'+t.icon+'</span><div class="picker-info"><div class="picker-info-title">'+t.name+'</div><div class="picker-info-desc">'+t.desc+'</div></div><span class="picker-steps">'+t.steps.length+' steps</span></div>';
+  });
+  document.getElementById('tourPicker').classList.add('open');
+}
+function closeTourPicker(){document.getElementById('tourPicker').classList.remove('open');}
+function startTour(key){
+  if(key==='newjob'){openNewJob();setTimeout(()=>{tourCurrentSteps=TOUR_CATALOG.newjob.steps;tourIdx=0;tourActive=true;showTourStep();},200);return;}
+  tourCurrentSteps=TOUR_CATALOG[key].steps;tourIdx=0;tourActive=true;showTourStep();
+}
+function startNewJobTour(){tourCurrentSteps=TOUR_CATALOG.newjob.steps;tourIdx=0;tourActive=true;showTourStep();}
+function showTourStep(){
+  if(tourIdx>=tourCurrentSteps.length){endTour();return;}
+  const step=tourCurrentSteps[tourIdx];
+  document.getElementById('tourOverlayBg').classList.add('active');
+  document.getElementById('tourTooltip').classList.add('active');
+  document.getElementById('tourTitleEl').textContent=step.title;
+  document.getElementById('tourBodyEl').textContent=step.body;
+  document.getElementById('tourStepCount').textContent='Step '+(tourIdx+1)+' of '+tourCurrentSteps.length;
+  document.getElementById('tourNextBtn').textContent=tourIdx===tourCurrentSteps.length-1?'Done':'Next →';
+  document.querySelectorAll('.tour-highlight').forEach(el=>el.classList.remove('tour-highlight'));
+  const target=document.querySelector(step.target);
+  if(target){
+    target.classList.add('tour-highlight');
+    target.scrollIntoView({behavior:'smooth',block:'center'});
+    setTimeout(()=>{
+      const rect=target.getBoundingClientRect();
+      const tt=document.getElementById('tourTooltip');
+      const below=rect.bottom+12;
+      tt.style.left=Math.max(250,Math.min(rect.left,window.innerWidth-380))+'px';
+      tt.style.top=(below+200<window.innerHeight?below:Math.max(10,rect.top-tt.offsetHeight-12))+'px';
+    },100);
+  }
+}
+function nextTourStep(){tourIdx++;showTourStep();}
+function endTour(){
+  tourActive=false;tourIdx=0;
+  document.getElementById('tourOverlayBg').classList.remove('active');
+  document.getElementById('tourTooltip').classList.remove('active');
+  document.querySelectorAll('.tour-highlight').forEach(el=>el.classList.remove('tour-highlight'));
+}
+
+// ── UTILS ──
+function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2500);}
+function showDeadEnd(emoji,title,live,limit){document.getElementById('deEmoji').textContent=emoji;document.getElementById('deTitle').textContent=title;document.getElementById('deLive').textContent=live;document.getElementById('deLimit').textContent=limit;document.getElementById('deadEnd').classList.add('open');}
+function closeDeadEnd(){document.getElementById('deadEnd').classList.remove('open');}
+function showWhatsNew(){document.getElementById('whatsNewModal').classList.add('open');}
+function closeWhatsNew(){document.getElementById('whatsNewModal').classList.remove('open');}
+function closeWelcome(startTourFlag){document.getElementById('welcomeModal').style.display='none';if(startTourFlag){setTimeout(()=>startTour('jobs'),300);}}
+
+// ── KEYBOARD SHORTCUTS ──
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){closeNewJob();closeWofPanel();closeDeadEnd();closeTourPicker();closeWhatsNew();endTour();}
+  if(e.key==='n'&&!e.ctrlKey&&!e.altKey&&document.activeElement.tagName!=='INPUT'&&document.activeElement.tagName!=='TEXTAREA')openNewJob();
+  if(e.key==='w'&&!e.ctrlKey&&!e.altKey&&document.activeElement.tagName!=='INPUT'&&document.activeElement.tagName!=='TEXTAREA')openWofPanel();
+  if(e.altKey&&e.key==='a')addCutRow();
+});
+
+// ── INIT ──
+renderJobs();
+</script>
+</body>
+</html>

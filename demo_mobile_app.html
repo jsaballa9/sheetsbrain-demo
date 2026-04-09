@@ -1,0 +1,1118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>SheetsBrain Mobile Demo — Production Control</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg-base: #0a0a0a; --bg-surface: #141414; --bg-elevated: #1e1e1e; --bg-input: #1a1a1a;
+  --border: #2a2a2a; --border-focus: #3b82f6;
+  --text-primary: #e5e5e5; --text-secondary: #a0a0a0; --text-tertiary: #666666;
+  --accent-blue: #3b82f6; --accent-green: #22c55e; --accent-amber: #f59e0b;
+  --accent-red: #ef4444; --accent-orange: #f97316; --accent-purple: #8b5cf6;
+  --font-body: 'Inter', sans-serif; --font-mono: 'Fira Code', monospace;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--font-body); background: var(--bg-base); color: var(--text-primary); min-height: 100vh; -webkit-tap-highlight-color: transparent; }
+.app-container { max-width: 500px; margin: 0 auto; min-height: 100vh; display: flex; flex-direction: column; }
+/* Header */
+.header { background: var(--bg-surface); border-bottom: 3px solid var(--accent-blue); padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; }
+.header-title { font-size: 1.05rem; font-weight: 700; }
+.header-right { display: flex; align-items: center; gap: 10px; }
+.header-clock { font-family: var(--font-mono); font-size: 0.8rem; color: var(--text-secondary); }
+.header-version { font-family: var(--font-mono); font-size: 0.65rem; color: var(--text-tertiary); background: var(--bg-elevated); padding: 2px 6px; border-radius: 4px; }
+/* Tabs */
+.tabs { display: flex; background: var(--bg-surface); border-bottom: 1px solid var(--border); position: sticky; top: 51px; z-index: 99; }
+.tab-btn { flex: 1; padding: 10px 4px; text-align: center; font-size: 0.75rem; font-weight: 600; color: var(--text-tertiary); background: transparent; border: none; border-bottom: 2px solid transparent; cursor: pointer; transition: all 0.15s; font-family: var(--font-body); }
+.tab-btn.active { color: var(--accent-blue); border-bottom-color: var(--accent-blue); background: var(--bg-surface); }
+.tab-btn:hover { color: var(--text-secondary); }
+/* Tab content */
+.tab-content { display: none; padding: 16px; flex: 1; }
+.tab-content.active { display: block; }
+/* Buttons */
+.btn { padding: 14px 16px; border-radius: 8px; border: none; font-family: var(--font-body); font-size: 0.9rem; font-weight: 600; cursor: pointer; transition: all 0.15s; width: 100%; text-align: center; min-height: 48px; }
+.btn:active { transform: scale(0.95); filter: brightness(0.85); }
+.btn-rolling { background: var(--accent-green); color: #000; }
+.btn-done { background: var(--accent-red); color: #fff; }
+.btn-pause { background: var(--accent-amber); color: #000; }
+.btn-swap { background: var(--accent-orange); color: #000; }
+.btn-change { background: var(--accent-blue); color: #fff; }
+.btn-setup { background: var(--accent-purple); color: #fff; }
+.btn-primary { background: var(--accent-blue); color: #fff; }
+.btn-secondary { background: var(--bg-elevated); color: var(--text-primary); border: 1px solid var(--border); }
+.btn-danger { background: var(--accent-red); color: #fff; }
+.btn-success { background: var(--accent-green); color: #000; }
+.btn-pause-reason { background: var(--bg-elevated); color: var(--text-primary); border: 1px solid var(--border); padding: 12px; font-size: 0.8rem; }
+/* Grids */
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+/* Form elements */
+.form-label { font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 6px; display: block; font-weight: 500; }
+.form-input, .form-select { width: 100%; padding: 12px; background: var(--bg-input); border: 1px solid var(--border); border-radius: 8px; color: var(--text-primary); font-family: var(--font-body); font-size: 0.9rem; outline: none; }
+.form-input:focus, .form-select:focus { border-color: var(--border-focus); }
+.form-select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23666' d='M6 8L1 3h10z'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; }
+.form-group { margin-bottom: 14px; }
+/* Section titles */
+.section-title { font-size: 0.95rem; font-weight: 700; margin-bottom: 12px; color: var(--text-primary); }
+.section-subtitle { font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 10px; }
+/* Cards */
+.card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-bottom: 10px; }
+/* Stat cards */
+.stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+.stat-card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+.stat-card.primary { border-left: 3px solid var(--accent-blue); }
+.stat-card.success { border-left: 3px solid var(--accent-green); }
+.stat-card.info { border-left: 3px solid #06b6d4; }
+.stat-card.warning { border-left: 3px solid var(--accent-amber); }
+.stat-value { font-family: var(--font-mono); font-size: 1.6rem; font-weight: 700; }
+.stat-label { font-size: 0.75rem; color: var(--text-secondary); margin-top: 2px; }
+/* Status badges */
+.status-badge { display: inline-block; padding: 3px 10px; border-radius: 12px; font-size: 0.7rem; font-weight: 600; text-transform: uppercase; font-family: var(--font-mono); }
+.status-rolling { background: rgba(139,92,246,0.2); color: var(--accent-purple); }
+.status-pending { background: rgba(59,130,246,0.2); color: var(--accent-blue); }
+.status-done { background: rgba(34,197,94,0.2); color: var(--accent-green); }
+.status-paused { background: rgba(245,158,11,0.2); color: var(--accent-amber); }
+/* Gauge colors */
+.gauge-12ga { color: #f472b6; font-weight: 600; }
+.gauge-14ga { color: #f97316; font-weight: 600; }
+.gauge-16ga { color: #22c55e; font-weight: 600; }
+/* Steel type wash */
+.steel-ro { background: rgba(239,68,68,0.08); border-left: 3px solid rgba(239,68,68,0.3); }
+.steel-galv { background: rgba(59,130,246,0.08); border-left: 3px solid rgba(59,130,246,0.3); }
+/* Panels */
+.panel { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin-top: 14px; }
+.hidden { display: none !important; }
+/* Crew */
+.crew-btn { padding: 12px; border-radius: 8px; border: 2px solid var(--border); background: var(--bg-elevated); color: var(--text-primary); font-weight: 600; font-size: 0.85rem; cursor: pointer; transition: all 0.15s; text-align: center; font-family: var(--font-body); }
+.crew-btn.selected { border-color: var(--accent-green); background: rgba(34,197,94,0.15); color: var(--accent-green); }
+.crew-count { text-align: center; font-size: 0.85rem; color: var(--text-secondary); margin: 10px 0; }
+/* Coil gate */
+.coil-radio { width: 100%; padding: 12px; background: var(--bg-elevated); border: 2px solid var(--border); border-radius: 10px; cursor: pointer; transition: all 0.15s; margin-bottom: 8px; display: flex; align-items: center; gap: 12px; }
+.coil-radio.selected { border-color: var(--accent-green); background: rgba(34,197,94,0.08); }
+.coil-radio-dot { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--border); flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+.coil-radio.selected .coil-radio-dot { border-color: var(--accent-green); background: var(--accent-green); }
+.coil-radio.selected .coil-radio-dot::after { content: '✓'; color: #000; font-size: 0.7rem; font-weight: 700; }
+.coil-info { flex: 1; }
+.coil-tag { font-family: var(--font-mono); font-weight: 600; font-size: 0.9rem; }
+.coil-specs { font-size: 0.75rem; color: var(--text-secondary); }
+.coil-footage { font-family: var(--font-mono); color: var(--accent-blue); font-weight: 600; text-align: right; white-space: nowrap; }
+.coil-location { font-size: 0.7rem; color: var(--text-tertiary); text-align: right; }
+/* Mode toggle */
+.mode-toggle { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+.mode-btn { padding: 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg-elevated); color: var(--text-secondary); font-weight: 600; font-size: 0.85rem; cursor: pointer; text-align: center; transition: all 0.15s; font-family: var(--font-body); }
+.mode-btn.active { background: var(--accent-blue); color: #fff; border-color: var(--accent-blue); }
+/* Rolling indicator */
+.rolling-indicator { background: rgba(139,92,246,0.15); border: 2px solid var(--accent-purple); border-radius: 10px; padding: 14px; margin-top: 14px; }
+.rolling-indicator .rolling-job { font-family: var(--font-mono); font-size: 1.1rem; font-weight: 700; color: var(--accent-purple); margin-bottom: 8px; }
+/* Sort bar */
+.sort-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+.sort-label { font-size: 0.75rem; color: var(--text-tertiary); font-weight: 600; }
+.sort-btn { padding: 6px 14px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg-elevated); color: var(--text-secondary); font-size: 0.75rem; font-weight: 600; cursor: pointer; transition: all 0.15s; font-family: var(--font-body); }
+.sort-btn.active { background: var(--accent-blue); color: #fff; border-color: var(--accent-blue); }
+/* DOS */
+.dos-job-card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-bottom: 8px; cursor: pointer; transition: all 0.15s; }
+.dos-job-card:hover { border-color: var(--accent-blue); }
+.dos-job-card .won { font-family: var(--font-mono); font-weight: 700; color: var(--color-steel, #5b8fb0); }
+.dos-required-box { background: var(--bg-elevated); border-left: 3px solid var(--accent-blue); border-radius: 8px; padding: 14px; margin: 12px 0; }
+.dos-required-label { font-size: 0.7rem; color: var(--text-tertiary); text-transform: uppercase; font-weight: 600; }
+.dos-required-value { font-family: var(--font-mono); font-size: 1.6rem; font-weight: 700; }
+.dos-filter-bar { display: flex; gap: 6px; margin: 10px 0; }
+.dos-filter-btn { padding: 6px 12px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg-elevated); color: var(--text-secondary); font-size: 0.75rem; cursor: pointer; font-family: var(--font-body); font-weight: 600; }
+.dos-filter-btn.active { background: var(--accent-blue); color: #fff; border-color: var(--accent-blue); }
+.dos-coil-item { display: flex; align-items: center; gap: 10px; padding: 10px; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 6px; cursor: pointer; transition: all 0.15s; }
+.dos-coil-item.selected { background: rgba(34,197,94,0.08); border-color: var(--accent-green); }
+.dos-checkbox { width: 24px; height: 24px; border-radius: 6px; border: 2px solid var(--border); flex-shrink: 0; display: flex; align-items: center; justify-content: center; transition: all 0.15s; }
+.dos-coil-item.selected .dos-checkbox { background: var(--accent-green); border-color: var(--accent-green); color: #000; }
+.dos-summary { background: var(--bg-elevated); border-radius: 8px; padding: 12px; margin: 12px 0; }
+.dos-summary-row { display: flex; justify-content: space-between; padding: 4px 0; font-size: 0.85rem; }
+.dos-summary-row.total { font-weight: 700; font-size: 0.95rem; border-top: 1px solid var(--border); padding-top: 8px; margin-top: 4px; }
+/* Audit */
+.audit-item { display: flex; align-items: center; gap: 12px; padding: 12px; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 6px; cursor: pointer; transition: all 0.15s; }
+.audit-item.checked { background: rgba(34,197,94,0.08); border-color: var(--accent-green); }
+.audit-checkbox { width: 24px; height: 24px; border-radius: 6px; border: 2px solid var(--border); flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 0.75rem; }
+.audit-item.checked .audit-checkbox { background: var(--accent-green); border-color: var(--accent-green); color: #000; }
+.audit-summary { background: var(--bg-elevated); border-radius: 8px; padding: 12px; margin: 12px 0; display: flex; justify-content: space-around; text-align: center; }
+/* Daily Log */
+.dl-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.dl-toggle { background: none; border: none; font-size: 1.2rem; cursor: pointer; opacity: 0.5; padding: 4px 8px; }
+.dl-view-bar { display: flex; gap: 4px; margin-bottom: 10px; }
+.dl-view-btn { padding: 6px 12px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg-elevated); color: var(--text-secondary); font-size: 0.75rem; font-weight: 600; cursor: pointer; font-family: var(--font-body); }
+.dl-view-btn.active { background: var(--accent-blue); color: #fff; border-color: var(--accent-blue); }
+.dl-job-card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 8px; }
+.dl-job-header { display: flex; justify-content: space-between; align-items: center; }
+.dl-progress-bar { height: 4px; background: var(--bg-elevated); border-radius: 2px; margin-top: 8px; overflow: hidden; }
+.dl-progress-fill { height: 100%; border-radius: 2px; transition: width 0.3s; }
+/* Ghost panel */
+.ghost-panel { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-bottom: 14px; }
+.ghost-panel-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.ghost-close { background: none; border: none; color: var(--text-tertiary); font-size: 1.2rem; cursor: pointer; }
+/* Calendar */
+.cal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.cal-nav { background: none; border: none; color: var(--text-primary); font-size: 1.2rem; cursor: pointer; padding: 4px 12px; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+.cal-day-header { text-align: center; font-size: 0.65rem; color: var(--text-tertiary); padding: 4px; font-weight: 600; }
+.cal-day { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 4px; padding: 4px; min-height: 40px; font-size: 0.7rem; cursor: pointer; }
+.cal-day.today { border-color: var(--accent-blue); }
+.cal-day.outside { opacity: 0.3; }
+.cal-day-num { font-weight: 600; margin-bottom: 2px; }
+.cal-day-count { font-size: 0.6rem; color: var(--accent-blue); font-family: var(--font-mono); }
+/* Time breakdown bar */
+.time-bar { height: 24px; border-radius: 6px; overflow: hidden; display: flex; margin: 8px 0; }
+.time-seg { height: 100%; display: flex; align-items: center; justify-content: center; font-size: 0.6rem; font-weight: 600; color: #fff; }
+.time-legend { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
+.time-legend-item { display: flex; align-items: center; gap: 4px; font-size: 0.7rem; color: var(--text-secondary); }
+.time-legend-dot { width: 8px; height: 8px; border-radius: 50%; }
+/* Stacked bar for dash */
+.cust-table { width: 100%; font-size: 0.8rem; border-collapse: collapse; }
+.cust-table th { text-align: left; color: var(--text-tertiary); font-size: 0.7rem; font-weight: 600; text-transform: uppercase; padding: 6px 8px; border-bottom: 1px solid var(--border); }
+.cust-table td { padding: 6px 8px; border-bottom: 1px solid var(--border); }
+.cust-table td:last-child { text-align: right; font-family: var(--font-mono); }
+/* Dead-end modal */
+.dead-end-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.7); z-index: 10000; display: flex; align-items: center; justify-content: center; padding: 20px; }
+.dead-end-box { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 14px; padding: 24px; max-width: 400px; width: 100%; text-align: center; }
+.dead-end-emoji { font-size: 2rem; margin-bottom: 8px; }
+.dead-end-title { font-weight: 700; font-size: 1rem; margin-bottom: 12px; }
+.dead-end-hr { border: none; border-top: 1px solid var(--border); margin: 12px 0; }
+.dead-end-text { font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 8px; text-align: left; }
+.dead-end-actions { display: flex; gap: 8px; margin-top: 16px; }
+.dead-end-actions .btn { flex: 1; padding: 10px; font-size: 0.85rem; }
+/* Tour */
+.tour-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 9998; pointer-events: auto; }
+.tour-tooltip { position: fixed; z-index: 10001; background: var(--bg-surface); border: 1px solid var(--accent-blue); border-radius: 10px; padding: 16px; max-width: 320px; width: calc(100vw - 40px); box-shadow: 0 8px 32px rgba(0,0,0,0.5); }
+.tour-title { font-weight: 700; color: #5b8fb0; margin-bottom: 6px; }
+.tour-body { font-size: 0.85rem; color: var(--text-secondary); line-height: 1.5; margin-bottom: 12px; }
+.tour-footer { display: flex; justify-content: space-between; align-items: center; }
+.tour-step-count { font-size: 0.75rem; color: var(--text-tertiary); }
+.tour-btns { display: flex; gap: 8px; }
+.tour-btn { padding: 6px 16px; border-radius: 6px; border: none; font-size: 0.8rem; font-weight: 600; cursor: pointer; font-family: var(--font-body); }
+.tour-btn-skip { background: var(--bg-elevated); color: var(--text-secondary); }
+.tour-btn-next { background: var(--accent-blue); color: #fff; }
+.tour-highlight { position: relative; z-index: 9999 !important; box-shadow: 0 0 0 4000px rgba(0,0,0,0.6); border-radius: 8px; }
+/* FAB */
+.tour-fab { position: fixed; bottom: 20px; right: 20px; width: 48px; height: 48px; border-radius: 50%; background: var(--accent-blue); color: #fff; border: none; font-size: 1rem; font-weight: 700; cursor: pointer; z-index: 9990; box-shadow: 0 4px 12px rgba(59,130,246,0.4); display: flex; align-items: center; justify-content: center; }
+/* Welcome modal */
+.welcome-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.8); z-index: 10002; display: flex; align-items: center; justify-content: center; padding: 20px; }
+.welcome-box { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 14px; padding: 28px; max-width: 380px; width: 100%; text-align: center; }
+.welcome-title { font-size: 1.2rem; font-weight: 700; margin-bottom: 8px; }
+.welcome-sub { font-size: 0.85rem; color: var(--text-secondary); line-height: 1.5; margin-bottom: 20px; }
+.welcome-actions { display: flex; flex-direction: column; gap: 10px; }
+/* Toast */
+.toast { position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%); background: var(--bg-elevated); border: 1px solid var(--border); color: var(--text-primary); padding: 10px 20px; border-radius: 8px; font-size: 0.85rem; z-index: 10003; opacity: 0; transition: opacity 0.2s; pointer-events: none; }
+.toast.show { opacity: 1; }
+/* Result card */
+.result-card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-top: 12px; }
+.result-row { display: flex; justify-content: space-between; padding: 4px 0; font-size: 0.85rem; }
+.result-label { color: var(--text-secondary); }
+.result-value { font-family: var(--font-mono); font-weight: 600; }
+/* Table view for log */
+.dl-table { width: 100%; font-size: 0.7rem; border-collapse: collapse; }
+.dl-table th { text-align: left; color: var(--text-tertiary); font-weight: 600; text-transform: uppercase; padding: 6px 4px; border-bottom: 1px solid var(--border); font-size: 0.6rem; }
+.dl-table td { padding: 6px 4px; border-bottom: 1px solid var(--border); }
+/* Scan hint */
+.scan-hint { background: rgba(249,115,22,0.1); border: 1px solid rgba(249,115,22,0.3); border-radius: 8px; padding: 10px; font-size: 0.8rem; color: var(--accent-orange); margin-bottom: 12px; }
+</style>
+</head>
+<body>
+<div class="app-container">
+  <!-- HEADER -->
+  <div class="header">
+    <div class="header-title">Production Control</div>
+    <div class="header-right">
+      <span class="header-clock" id="clock"></span>
+      <span class="header-version">v10.74</span>
+    </div>
+  </div>
+  <!-- TABS -->
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('status')">Status</button>
+    <button class="tab-btn" onclick="switchTab('coil')">Coil</button>
+    <button class="tab-btn" onclick="switchTab('dash')">Dash</button>
+    <button class="tab-btn" onclick="switchTab('audit')">Audit</button>
+    <button class="tab-btn" onclick="switchTab('dos')">DOS</button>
+    <button class="tab-btn" onclick="switchTab('dailylog')">Log</button>
+  </div>
+
+  <!-- STATUS TAB -->
+  <div class="tab-content active" id="tab-status">
+    <div class="form-group">
+      <label class="form-label">Select Work Order (WON):</label>
+      <select class="form-select" id="wonSelect" onchange="onWonSelect()">
+        <option value="">Select a job...</option>
+      </select>
+    </div>
+    <div class="grid-2" style="margin-bottom:10px">
+      <button class="btn btn-rolling" onclick="doStatusAction('ROLLING')">START ROLLING</button>
+      <button class="btn btn-done" onclick="doStatusAction('DONE')">MARK DONE</button>
+    </div>
+    <div class="grid-3" style="margin-bottom:10px">
+      <button class="btn btn-swap" onclick="doStatusAction('SWAP')">SWAP</button>
+      <button class="btn btn-change" onclick="doStatusAction('CHANGE')">CHANGE</button>
+      <button class="btn btn-setup" onclick="doStatusAction('SETUP')">SETUP</button>
+    </div>
+    <button class="btn btn-pause" onclick="togglePauseOptions()">PAUSE JOB</button>
+    <!-- Pause options -->
+    <div class="panel hidden" id="pauseOptions">
+      <div class="section-subtitle">Select Pause Reason:</div>
+      <div class="grid-2" style="margin-bottom:8px">
+        <button class="btn btn-pause-reason" onclick="doStatusAction('PAUSED_BUNDLE')">BUNDLING</button>
+        <button class="btn btn-pause-reason" onclick="doStatusAction('PAUSED_PROFILE')">PROFILE CHANGE</button>
+      </div>
+      <div class="grid-2" style="margin-bottom:8px">
+        <button class="btn btn-pause-reason" onclick="doStatusAction('PAUSED_COIL')">COIL CHANGE</button>
+        <button class="btn btn-pause-reason" onclick="doStatusAction('PAUSED_MAINTENANCE')">MAINTENANCE</button>
+      </div>
+      <button class="btn btn-pause-reason" style="margin-bottom:8px" onclick="doStatusAction('PAUSED_LOADING')">LOADING</button>
+      <button class="btn btn-secondary" onclick="togglePauseOptions()">CANCEL</button>
+    </div>
+    <!-- Crew Panel -->
+    <div class="panel hidden" id="crewPanel">
+      <div class="section-subtitle">Select Crew on This Job:</div>
+      <div class="grid-2" id="crewGrid"></div>
+      <div class="crew-count" id="crewCount">Selected: 0 workers</div>
+      <button class="btn btn-rolling" onclick="confirmCrew()">✓ CONFIRM & START ROLLING</button>
+    </div>
+    <!-- Coil Gate -->
+    <div class="panel hidden" id="coilGatePanel">
+      <div class="section-subtitle">Select Coil Before Rolling</div>
+      <div id="coilGateSpecs" style="font-size:0.8rem;color:var(--text-secondary);margin-bottom:12px"></div>
+      <div id="coilGateList"></div>
+      <div class="hidden" id="coilGateActions" style="margin-top:10px">
+        <button class="btn btn-rolling" onclick="confirmCoilGate()">✅ USE SELECTED COIL</button>
+      </div>
+      <div style="margin-top:12px">
+        <button class="btn btn-secondary" onclick="toggleNotInList()" style="font-size:0.8rem">⚠️ COIL NOT IN LIST?</button>
+      </div>
+      <div class="hidden" id="notInListPanel" style="margin-top:12px">
+        <div class="mode-toggle">
+          <button class="mode-btn active" id="gateNewBtn" onclick="setGateMode('new')">➕ NEW COIL</button>
+          <button class="mode-btn" id="gateCalcBtn" onclick="setGateMode('calc')">📐 CALCULATOR</button>
+        </div>
+        <div id="gateNewForm">
+          <div class="form-group"><label class="form-label">Coil Tag:</label><input class="form-input" id="gateTag" placeholder="Enter coil tag number..."></div>
+          <div class="form-group"><label class="form-label">Total Footage:</label><input class="form-input" type="number" id="gateFootage" placeholder="Enter footage..."></div>
+          <div class="form-group"><label class="form-label">Location:</label><select class="form-select" id="gateLocation"><option>West Row</option><option>East Row</option><option>Back Room</option></select></div>
+          <div id="gateAutoSpecs" style="font-size:0.8rem;color:var(--text-secondary);margin-bottom:10px"></div>
+          <button class="btn btn-rolling" onclick="showDeadEnd('➕','Add Coil & Start Rolling','Adds a new coil to inventory and links it to this job, then starts rolling.','No connection to Google Sheets in this demo.')">➕ ADD COIL & START ROLLING</button>
+        </div>
+        <div class="hidden" id="gateCalcForm">
+          <div class="form-group"><label class="form-label">Coil Tag:</label><input class="form-input" id="gateCalcTag" placeholder="Enter coil tag number..."></div>
+          <div class="form-group"><label class="form-label">Outer Diameter (inches):</label><input class="form-input" type="number" step="0.1" id="gateCalcOD" placeholder="Measure the coil OD"></div>
+          <div class="form-group"><label class="form-label">Inner Diameter (inches):</label><input class="form-input" type="number" step="0.1" id="gateCalcID" value="20" placeholder="Usually 20"></div>
+          <button class="btn btn-primary" onclick="calcGateFootage()" style="margin-bottom:10px">📐 CALCULATE FOOTAGE</button>
+          <div class="hidden" id="gateCalcResult" style="text-align:center;font-family:var(--font-mono);font-size:1.4rem;font-weight:700;color:var(--accent-green);margin:10px 0"></div>
+          <div class="hidden" id="gateCalcConfirm">
+            <button class="btn btn-rolling" onclick="showDeadEnd('📐','Add Calculated Coil','Adds the coil with calculated footage and links it to this job.','No connection to Google Sheets in this demo.')">✅ ADD COIL & START ROLLING</button>
+          </div>
+        </div>
+      </div>
+      <div class="grid-2" style="margin-top:12px">
+        <button class="btn btn-secondary" onclick="skipCoilGate()">SKIP</button>
+        <button class="btn btn-secondary" onclick="cancelCoilGate()">CANCEL</button>
+      </div>
+    </div>
+    <!-- Rolling Indicator -->
+    <div class="rolling-indicator hidden" id="rollingIndicator">
+      <div class="rolling-job" id="rollingJobName"></div>
+      <div class="section-subtitle">Current Crew (tap to update):</div>
+      <div class="grid-2" id="rollingCrewGrid"></div>
+      <div class="crew-count" id="rollingCrewCount"></div>
+    </div>
+  </div>
+
+  <!-- COIL TAB -->
+  <div class="tab-content" id="tab-coil">
+    <div id="coilHome">
+      <div class="section-title">Coil Tool</div>
+      <button class="btn btn-primary" style="margin-bottom:10px;font-size:1.05rem;padding:18px" onclick="setCoilMode('find')">FIND COIL</button>
+      <button class="btn btn-primary" style="margin-bottom:10px;font-size:1.05rem;padding:18px" onclick="setCoilMode('update')">UPDATE FOOTAGE</button>
+      <button class="btn btn-primary" style="font-size:1.05rem;padding:18px" onclick="setCoilMode('add')">ADD NEW COIL</button>
+    </div>
+    <!-- Find -->
+    <div class="hidden" id="coilFind">
+      <button class="btn btn-secondary" onclick="setCoilMode('home')" style="width:auto;margin-bottom:12px;padding:8px 16px;font-size:0.8rem">← Back</button>
+      <div class="section-title">Find Coil</div>
+      <div class="mode-toggle">
+        <button class="mode-btn active" id="findScanBtn" onclick="setFindMode('scan')">📷 Scan</button>
+        <button class="mode-btn" id="findManualBtn" onclick="setFindMode('manual')">📝 Manual</button>
+      </div>
+      <div id="findScanMode">
+        <button class="btn btn-primary" style="font-size:1.05rem;padding:18px" onclick="showDeadEnd('📷','Barcode Scanner','Points the camera at a barcode on the coil tag and automatically looks it up in inventory.','No camera access in static HTML demo.')">📷 TAP TO SCAN BARCODE</button>
+        <p style="font-size:0.75rem;color:var(--text-tertiary);text-align:center;margin-top:8px">Points camera at barcode — fires lookup automatically</p>
+      </div>
+      <div class="hidden" id="findManualMode">
+        <div class="form-group"><label class="form-label">Coil Tag Number:</label><input class="form-input" id="findCoilTag" placeholder="Enter coil tag to search..." onkeydown="if(event.key==='Enter')findCoil()"></div>
+        <button class="btn btn-primary" onclick="findCoil()">SEARCH INVENTORY</button>
+      </div>
+      <div id="findResult"></div>
+    </div>
+    <!-- Update -->
+    <div class="hidden" id="coilUpdate">
+      <button class="btn btn-secondary" onclick="setCoilMode('home')" style="width:auto;margin-bottom:12px;padding:8px 16px;font-size:0.8rem">← Back</button>
+      <div class="section-title">Update Footage</div>
+      <div id="updateIdentify">
+        <button class="btn btn-primary" style="font-size:1.05rem;padding:18px;margin-bottom:10px" onclick="showDeadEnd('📷','Scan Coil Barcode','Opens the camera to scan a barcode and identify the coil.','No camera access in static HTML demo.')">📷 SCAN COIL BARCODE</button>
+        <div class="form-group"><label class="form-label">Or type coil tag:</label><input class="form-input" id="updateTagInput" placeholder="Enter coil tag..." onkeydown="if(event.key==='Enter')identifyCoil()"></div>
+        <button class="btn btn-primary" onclick="identifyCoil()">FIND COIL</button>
+      </div>
+      <div class="hidden" id="updateMeasure">
+        <div id="updateCoilInfo" class="card" style="margin-bottom:12px"></div>
+        <div class="form-group"><label class="form-label">Outer Diameter (inches):</label><input class="form-input" type="number" step="0.1" id="updateOD" placeholder="Measure the coil OD"></div>
+        <div class="form-group"><label class="form-label">Inner Diameter (inches):</label><input class="form-input" type="number" step="0.1" id="updateID" value="20" placeholder="Usually 20"></div>
+        <button class="btn btn-primary" onclick="calcUpdateFootage()" style="margin-bottom:10px">CALCULATE FOOTAGE</button>
+        <div class="hidden" id="updateResult" style="text-align:center;font-family:var(--font-mono);font-size:1.4rem;font-weight:700;color:var(--accent-green);margin:10px 0"></div>
+        <div class="hidden" id="updateSection">
+          <button class="btn btn-success" onclick="showDeadEnd('📝','Update Coil Inventory','Writes the newly calculated footage back to the coil record in Google Sheets.','No connection to Google Sheets in this demo.')">📝 UPDATE COIL INVENTORY</button>
+        </div>
+      </div>
+    </div>
+    <!-- Add -->
+    <div class="hidden" id="coilAdd">
+      <button class="btn btn-secondary" onclick="setCoilMode('home')" style="width:auto;margin-bottom:12px;padding:8px 16px;font-size:0.8rem">← Back</button>
+      <div class="section-title">Add New Coil</div>
+      <div class="scan-hint">📷 In the live app, tap the camera button to scan the label and auto-fill footage, gauge, width & steel type</div>
+      <div class="form-group"><label class="form-label">Coil Tag Number:</label><input class="form-input" id="newCoilTag" placeholder="Enter coil tag..."></div>
+      <div class="form-group"><label class="form-label">Total Footage:</label><input class="form-input" type="number" id="newCoilFootage" placeholder="Enter total footage..."></div>
+      <div class="form-group"><label class="form-label">Gauge:</label><select class="form-select" id="newCoilGauge"><option value="">Select gauge...</option><option>12 Gauge</option><option>14 Gauge</option><option>16 Gauge</option></select></div>
+      <div class="form-group"><label class="form-label">Width:</label><select class="form-select" id="newCoilWidth" onchange="handleWidthChange()"><option value="">Select width...</option><option>5.9"</option><option>9.9"</option><option>11.9"</option><option>13.9"</option><option>15.9"</option><option>17.9"</option><option>19.9"</option><option value="custom">Custom...</option></select></div>
+      <div class="form-group hidden" id="customWidthGroup"><label class="form-label">Custom Width (inches):</label><input class="form-input" type="number" step="0.1" id="customWidth" placeholder="Enter custom width..."></div>
+      <div class="form-group"><label class="form-label">Steel Type:</label><select class="form-select" id="newCoilType"><option value="">Select type...</option><option>Red Oxide (RO)</option><option>Galvanized (GALV)</option></select></div>
+      <div class="form-group"><label class="form-label">Location:</label><select class="form-select" id="newCoilLocation"><option value="">Select location...</option><option>West Row</option><option>East Row</option><option>Back Room</option></select></div>
+      <button class="btn btn-primary" onclick="showDeadEnd('📦','Add to Inventory','Creates a new coil record in the master inventory sheet with tag, footage, gauge, width, type, and location.','No connection to Google Sheets in this demo.')">ADD TO INVENTORY</button>
+    </div>
+  </div>
+
+  <!-- DASH TAB -->
+  <div class="tab-content" id="tab-dash">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+      <div class="section-title" style="margin-bottom:0">Production Dashboard</div>
+      <select class="form-select" style="width:auto;padding:6px 30px 6px 10px;font-size:0.8rem" id="dashRange" onchange="renderDash()"><option>Today</option><option>This Week</option><option>This Month</option></select>
+    </div>
+    <div class="stat-grid">
+      <div class="stat-card primary"><div class="stat-value">4,847</div><div class="stat-label">Total Footage</div></div>
+      <div class="stat-card success"><div class="stat-value">3</div><div class="stat-label">Jobs Completed</div></div>
+      <div class="stat-card info"><div class="stat-value">538</div><div class="stat-label">Ft/Hr</div></div>
+      <div class="stat-card warning"><div class="stat-value">91%</div><div class="stat-label">Efficiency</div></div>
+    </div>
+    <div class="section-subtitle">Time Breakdown</div>
+    <div class="time-bar">
+      <div class="time-seg" style="width:65%;background:var(--accent-purple)">65%</div>
+      <div class="time-seg" style="width:12%;background:var(--accent-orange)">12%</div>
+      <div class="time-seg" style="width:8%;background:var(--accent-blue)">8%</div>
+      <div class="time-seg" style="width:6%;background:#64748b">6%</div>
+      <div class="time-seg" style="width:9%;background:var(--accent-amber)">9%</div>
+    </div>
+    <div class="time-legend">
+      <div class="time-legend-item"><div class="time-legend-dot" style="background:var(--accent-purple)"></div>Rolling</div>
+      <div class="time-legend-item"><div class="time-legend-dot" style="background:var(--accent-orange)"></div>Swap</div>
+      <div class="time-legend-item"><div class="time-legend-dot" style="background:var(--accent-blue)"></div>Change</div>
+      <div class="time-legend-item"><div class="time-legend-dot" style="background:#64748b"></div>Setup</div>
+      <div class="time-legend-item"><div class="time-legend-dot" style="background:var(--accent-amber)"></div>Pause</div>
+    </div>
+    <div class="section-subtitle" style="margin-top:16px">By Customer</div>
+    <table class="cust-table">
+      <tr><th>Customer</th><th style="text-align:right">Footage</th></tr>
+      <tr><td>Apex Structures</td><td>1,704 ft</td></tr>
+      <tr><td>Ironwood Builders</td><td>600 ft</td></tr>
+      <tr><td>Ridgeline Supply</td><td>480 ft</td></tr>
+    </table>
+    <div class="section-subtitle" style="margin-top:16px">Recent Jobs</div>
+    <div id="dashJobs"></div>
+    <button class="btn btn-primary" style="margin-top:14px" onclick="showDeadEnd('🔄','Refresh Dashboard','Reloads all production metrics from the live Google Sheets backend.','No backend connection in this demo.')">🔄 REFRESH</button>
+  </div>
+
+  <!-- AUDIT TAB -->
+  <div class="tab-content" id="tab-audit">
+    <div class="section-title">Physical Inventory Audit</div>
+    <div class="form-group">
+      <label class="form-label">Select Location:</label>
+      <select class="form-select" id="auditLocation"><option value="">Select location...</option><option>West Row</option><option>East Row</option><option>Back Room</option><option>All Locations</option></select>
+    </div>
+    <button class="btn btn-primary" onclick="loadAudit()">LOAD COILS FOR AUDIT</button>
+    <div class="hidden" id="auditContainer" style="margin-top:14px">
+      <p style="font-size:0.8rem;color:var(--text-secondary);margin-bottom:10px">Tap each coil that physically exists. Unchecked coils will be removed.</p>
+      <div class="grid-2" style="margin-bottom:10px">
+        <button class="btn btn-secondary" onclick="auditSelectAll(true)" style="padding:10px;font-size:0.8rem">SELECT ALL</button>
+        <button class="btn btn-secondary" onclick="auditSelectAll(false)" style="padding:10px;font-size:0.8rem">DESELECT ALL</button>
+      </div>
+      <div id="auditList" style="max-height:400px;overflow-y:auto"></div>
+      <div class="audit-summary">
+        <div><span style="font-size:1.2rem;font-weight:700" id="auditChecked">0</span><div style="font-size:0.7rem;color:var(--text-secondary)">Checked</div></div>
+        <div><span style="font-size:1.2rem;font-weight:700;color:var(--accent-red)" id="auditUnchecked">0</span><div style="font-size:0.7rem;color:var(--text-secondary)">To Remove</div></div>
+      </div>
+      <button class="btn btn-danger" onclick="showDeadEnd('⚠️','Remove Unchecked Coils','Removes all unchecked coils from the inventory sheet — they were not physically found during the audit walk.','No connection to Google Sheets in this demo.')">⚠️ REMOVE UNCHECKED COILS</button>
+    </div>
+  </div>
+
+  <!-- DOS TAB -->
+  <div class="tab-content" id="tab-dos">
+    <div class="section-title">Daily Operations — Coil Selection</div>
+    <div class="sort-bar">
+      <span class="sort-label">Sort:</span>
+      <button class="sort-btn" id="dosSort_type" onclick="dosSort('type')">Type</button>
+      <button class="sort-btn" id="dosSort_gauge" onclick="dosSort('gauge')">Gauge</button>
+      <button class="sort-btn" id="dosSort_width" onclick="dosSort('width')">Width</button>
+    </div>
+    <div id="dosJobList"></div>
+    <div class="hidden" id="dosDetail">
+      <button class="btn btn-secondary" onclick="dosBack()" style="width:auto;padding:8px 16px;font-size:0.8rem;margin-bottom:12px">← Back to Jobs</button>
+      <div id="dosDetailWon" style="font-family:var(--font-mono);font-size:1.3rem;font-weight:700;color:#5b8fb0"></div>
+      <div id="dosDetailCustomer" style="font-size:0.85rem;color:var(--text-secondary)"></div>
+      <div id="dosDetailSpecs" style="font-size:0.75rem;color:var(--text-tertiary);margin-bottom:8px"></div>
+      <div class="dos-required-box">
+        <div class="dos-required-label">REQUIRED FOOTAGE</div>
+        <div class="dos-required-value" id="dosReqFootage"></div>
+      </div>
+      <div class="form-group"><input class="form-input" id="dosCoilSearch" placeholder="Search coil tags..." oninput="dosFilterCoils()"></div>
+      <div class="dos-filter-bar">
+        <button class="dos-filter-btn active" onclick="dosLocFilter('ALL')">All</button>
+        <button class="dos-filter-btn" onclick="dosLocFilter('WEST ROW')">West</button>
+        <button class="dos-filter-btn" onclick="dosLocFilter('EAST ROW')">East</button>
+        <button class="dos-filter-btn" onclick="dosLocFilter('BACK ROOM')">Back</button>
+      </div>
+      <div id="dosCoilList" style="max-height:300px;overflow-y:auto"></div>
+      <div class="dos-summary" id="dosSummary"></div>
+      <button class="btn btn-success" id="dosApplyBtn" disabled onclick="dosApply()">✓ APPLY COILS TO JOB</button>
+    </div>
+  </div>
+
+  <!-- DAILY LOG TAB -->
+  <div class="tab-content" id="tab-dailylog">
+    <div class="dl-header">
+      <div class="section-title" style="margin-bottom:0">Daily Log</div>
+      <div>
+        <button class="dl-toggle" onclick="toggleGhost()" title="Ghost Coil">👻</button>
+        <button class="dl-toggle" onclick="toggleDensity()" title="Toggle view">▦</button>
+      </div>
+    </div>
+    <!-- Ghost Panel -->
+    <div class="ghost-panel hidden" id="ghostPanel">
+      <div class="ghost-panel-header">
+        <span style="font-weight:700">👻 Ghost Coil Runs</span>
+        <button class="ghost-close" onclick="toggleGhost()">✕</button>
+      </div>
+      <div id="ghostList" style="margin-bottom:10px"><p style="font-size:0.8rem;color:var(--text-tertiary)">No active ghost runs.</p></div>
+      <div class="form-group"><label class="form-label">New Ghost Run — enter WONs:</label><textarea class="form-input" id="ghostWonInput" rows="3" placeholder="8812&#10;8545&#10;8546" style="resize:vertical"></textarea></div>
+      <div class="form-group"><input class="form-input" id="ghostNoteInput" placeholder="Optional note (e.g. Machine 1)"></div>
+      <button class="btn btn-primary" style="font-size:0.85rem" onclick="showDeadEnd('👻','Start Ghost Run','Creates a ghost tracking record so WONs can be logged against an untagged coil and resolved later.','No backend in this demo.')">Start Ghost Run</button>
+    </div>
+    <div class="dl-view-bar">
+      <button class="dl-view-btn active" onclick="dlView('all')">All</button>
+      <button class="dl-view-btn" onclick="dlView('today')">Today</button>
+      <button class="dl-view-btn" onclick="dlView('week')">Week</button>
+      <button class="dl-view-btn" onclick="dlView('next')">Next</button>
+      <button class="dl-view-btn" onclick="dlView('calendar')">Cal</button>
+    </div>
+    <div class="sort-bar">
+      <span class="sort-label">Sort:</span>
+      <button class="sort-btn" id="dlSort_type" onclick="dlSort('type')">Type</button>
+      <button class="sort-btn" id="dlSort_gauge" onclick="dlSort('gauge')">Gauge</button>
+      <button class="sort-btn" id="dlSort_width" onclick="dlSort('width')">Width</button>
+    </div>
+    <div id="dlSummary" class="stat-grid"></div>
+    <div id="dlContent"></div>
+  </div>
+</div>
+
+<!-- Tour FAB -->
+<button class="tour-fab" onclick="startTabTour()">?</button>
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+<!-- Dead-end modal -->
+<div class="dead-end-overlay hidden" id="deadEnd" onclick="closeDeadEnd(event)">
+  <div class="dead-end-box">
+    <div class="dead-end-emoji" id="deEmoji"></div>
+    <div class="dead-end-title" id="deTitle"></div>
+    <hr class="dead-end-hr">
+    <p class="dead-end-text"><strong>LIVE SYSTEM:</strong> <span id="deLive"></span></p>
+    <p class="dead-end-text"><strong>DEMO LIMITATION:</strong> <span id="deLimit"></span></p>
+    <div class="dead-end-actions">
+      <button class="btn btn-secondary" onclick="document.getElementById('deadEnd').classList.add('hidden')">Close</button>
+    </div>
+  </div>
+</div>
+<!-- Tour overlay -->
+<div class="tour-overlay hidden" id="tourOverlay" onclick="endTour()"></div>
+<div class="tour-tooltip hidden" id="tourTooltip">
+  <div class="tour-title" id="tourTitle"></div>
+  <div class="tour-body" id="tourBody"></div>
+  <div class="tour-footer">
+    <span class="tour-step-count" id="tourStepCount"></span>
+    <div class="tour-btns">
+      <button class="tour-btn tour-btn-skip" onclick="endTour()">Skip</button>
+      <button class="tour-btn tour-btn-next" id="tourNextBtn" onclick="nextTourStep()">Next →</button>
+    </div>
+  </div>
+</div>
+<!-- Welcome modal -->
+<div class="welcome-overlay" id="welcomeModal">
+  <div class="welcome-box">
+    <div class="welcome-title">Welcome to SheetsBrain Mobile Demo</div>
+    <div class="welcome-sub">This interactive demo showcases the Production Control mobile app used by shop floor workers at Central Fabrication. Explore with dummy data — no backend required.</div>
+    <div class="welcome-actions">
+      <button class="btn btn-primary" onclick="closeWelcome(true)">🎓 Start Guided Tour</button>
+      <button class="btn btn-secondary" onclick="closeWelcome(false)">Explore on my own</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── DATA ──
+const JOBS = [
+  { won:1001, customer:'Apex Structures', profile:'CEE', gauge:'16ga', width:'9.9"', length:"14'6\"", qty:48, footage:696, status:'ROLLING', schedule:'today', completed:312 },
+  { won:1002, customer:'Apex Structures', profile:'ZEE', gauge:'16ga', width:'9.9"', length:"12'", qty:36, footage:432, status:'PENDING', schedule:'today', completed:0 },
+  { won:1003, customer:'Ridgeline Supply', profile:'BA', gauge:'14ga', width:'11.9"', length:"20'", qty:24, footage:480, status:'PENDING', schedule:'tomorrow', completed:0 },
+  { won:1004, customer:'Ironwood Builders', profile:'CEE', gauge:'12ga', width:'13.9"', length:"10'", qty:60, footage:600, status:'DONE', schedule:'today', completed:600 },
+  { won:1005, customer:'Apex Structures', profile:'EVE STRUT', gauge:'14ga', width:'5.9"', length:"8'", qty:72, footage:576, status:'PAUSED_COIL', schedule:'this week', completed:288 }
+];
+const COILS = [
+  { tag:'C-101', gauge:'16ga', width:'9.9"', type:'GALV', footage:2840, location:'WEST ROW' },
+  { tag:'C-102', gauge:'16ga', width:'9.9"', type:'GALV', footage:1120, location:'WEST ROW' },
+  { tag:'C-103', gauge:'14ga', width:'11.9"', type:'RO', footage:3200, location:'EAST ROW' },
+  { tag:'C-104', gauge:'12ga', width:'13.9"', type:'RO', footage:1880, location:'BACK ROOM' },
+  { tag:'C-105', gauge:'14ga', width:'5.9"', type:'GALV', footage:950, location:'EAST ROW' }
+];
+const CREW = ['Alex','Jordan','Marcus','Riley','Sam'];
+
+// ── STATE ──
+let currentTab = 'status';
+let selectedWon = null;
+let selectedCrew = [];
+let rollingJob = null;
+let coilGateSelected = null;
+let coilMode = 'home';
+let findMode = 'scan';
+let auditChecked = {};
+let dosSelectedJob = null;
+let dosSelectedCoils = [];
+let dosLocFilterVal = 'ALL';
+let dosSortMode = null;
+let dlViewMode = 'all';
+let dlSortMode = null;
+let dlDensity = 'card';
+let ghostVisible = false;
+let tourActive = false;
+let tourStepIdx = 0;
+let tourSteps = [];
+
+// ── CLOCK ──
+function updateClock() {
+  const now = new Date();
+  document.getElementById('clock').textContent = now.toLocaleTimeString('en-US', { hour:'numeric', minute:'2-digit', second:'2-digit', hour12:true });
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// ── TAB SWITCHING ──
+function switchTab(tab) {
+  currentTab = tab;
+  document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+  document.querySelectorAll('.tab-btn')[['status','coil','dash','audit','dos','dailylog'].indexOf(tab)].classList.add('active');
+  if (tab === 'dos') renderDosJobs();
+  if (tab === 'dailylog') renderDailyLog();
+}
+
+// ── STATUS TAB ──
+function populateWonSelect() {
+  const sel = document.getElementById('wonSelect');
+  JOBS.forEach(j => {
+    const opt = document.createElement('option');
+    opt.value = j.won;
+    opt.textContent = j.won + ' — ' + j.customer + ' — ' + j.profile + ' ' + j.gauge;
+    sel.appendChild(opt);
+  });
+}
+function onWonSelect() { selectedWon = parseInt(document.getElementById('wonSelect').value) || null; }
+function togglePauseOptions() { document.getElementById('pauseOptions').classList.toggle('hidden'); }
+
+function doStatusAction(status) {
+  if (!selectedWon) { showToast('Select a job first'); return; }
+  const job = JOBS.find(j => j.won === selectedWon);
+  if (!job) return;
+  if (status === 'ROLLING') {
+    document.getElementById('crewPanel').classList.remove('hidden');
+    document.getElementById('pauseOptions').classList.add('hidden');
+    populateCrewGrid('crewGrid');
+    return;
+  }
+  job.status = status;
+  if (status === 'DONE') job.completed = job.footage;
+  showToast('WON ' + job.won + ' → ' + status);
+  document.getElementById('pauseOptions').classList.add('hidden');
+  if (status === 'DONE' || status.startsWith('PAUSED')) {
+    document.getElementById('rollingIndicator').classList.add('hidden');
+    rollingJob = null;
+  }
+}
+
+function populateCrewGrid(containerId) {
+  const grid = document.getElementById(containerId);
+  grid.innerHTML = '';
+  CREW.forEach(name => {
+    const btn = document.createElement('button');
+    btn.className = 'crew-btn' + (selectedCrew.includes(name) ? ' selected' : '');
+    btn.textContent = name;
+    btn.onclick = () => toggleCrew(name, containerId);
+    grid.appendChild(btn);
+  });
+}
+function toggleCrew(name, containerId) {
+  if (selectedCrew.includes(name)) selectedCrew = selectedCrew.filter(n => n !== name);
+  else selectedCrew.push(name);
+  populateCrewGrid(containerId);
+  const countEl = containerId === 'crewGrid' ? 'crewCount' : 'rollingCrewCount';
+  document.getElementById(countEl).textContent = 'Selected: ' + selectedCrew.length + ' workers';
+}
+function confirmCrew() {
+  if (selectedCrew.length === 0) { showToast('Select at least one crew member'); return; }
+  document.getElementById('crewPanel').classList.add('hidden');
+  const job = JOBS.find(j => j.won === selectedWon);
+  // Show coil gate for matching coils
+  const matching = COILS.filter(c => c.gauge === job.gauge && c.width === job.width);
+  if (matching.length > 0) {
+    showCoilGate(job, matching);
+  } else {
+    startRolling(job);
+  }
+}
+function showCoilGate(job, coils) {
+  document.getElementById('coilGatePanel').classList.remove('hidden');
+  document.getElementById('coilGateSpecs').textContent = 'Job: ' + job.won + ' — ' + job.width + ' ' + job.gauge + ' ' + (COILS.find(c=>c.gauge===job.gauge)?.type||'') + ' — ' + job.footage + ' ft needed';
+  document.getElementById('gateAutoSpecs').textContent = 'Auto-filled: ' + job.gauge + ', ' + job.width;
+  coilGateSelected = null;
+  const list = document.getElementById('coilGateList');
+  list.innerHTML = '';
+  coils.forEach((c, i) => {
+    const div = document.createElement('div');
+    div.className = 'coil-radio';
+    div.onclick = () => selectGateCoil(i, coils);
+    div.innerHTML = '<div class="coil-radio-dot"></div><div class="coil-info"><div class="coil-tag">' + c.tag + '</div><div class="coil-specs">' + c.width + ' · ' + c.gauge + ' · ' + c.type + '</div></div><div><div class="coil-footage">' + c.footage.toLocaleString() + ' ft</div><div class="coil-location">' + c.location + '</div></div>';
+    list.appendChild(div);
+  });
+}
+function selectGateCoil(idx, coils) {
+  coilGateSelected = coils[idx];
+  document.querySelectorAll('.coil-radio').forEach((el,i) => el.classList.toggle('selected', i === idx));
+  document.getElementById('coilGateActions').classList.remove('hidden');
+}
+function confirmCoilGate() {
+  document.getElementById('coilGatePanel').classList.add('hidden');
+  const job = JOBS.find(j => j.won === selectedWon);
+  startRolling(job);
+  showToast('Coil ' + coilGateSelected.tag + ' assigned to WON ' + job.won);
+}
+function toggleNotInList() { document.getElementById('notInListPanel').classList.toggle('hidden'); }
+function setGateMode(mode) {
+  document.getElementById('gateNewBtn').classList.toggle('active', mode === 'new');
+  document.getElementById('gateCalcBtn').classList.toggle('active', mode === 'calc');
+  document.getElementById('gateNewForm').classList.toggle('hidden', mode !== 'new');
+  document.getElementById('gateCalcForm').classList.toggle('hidden', mode !== 'calc');
+}
+function calcGateFootage() {
+  const od = parseFloat(document.getElementById('gateCalcOD').value);
+  const id = parseFloat(document.getElementById('gateCalcID').value) || 20;
+  if (!od) { showToast('Enter outer diameter'); return; }
+  const gauge = JOBS.find(j => j.won === selectedWon)?.gauge || '16ga';
+  const thickness = gauge === '12ga' ? 0.105 : gauge === '14ga' ? 0.075 : 0.06;
+  const footage = Math.round(Math.PI * (od * od - id * id) / (48 * thickness));
+  document.getElementById('gateCalcResult').textContent = footage.toLocaleString() + ' ft';
+  document.getElementById('gateCalcResult').classList.remove('hidden');
+  document.getElementById('gateCalcConfirm').classList.remove('hidden');
+}
+function skipCoilGate() { document.getElementById('coilGatePanel').classList.add('hidden'); startRolling(JOBS.find(j=>j.won===selectedWon)); }
+function cancelCoilGate() { document.getElementById('coilGatePanel').classList.add('hidden'); }
+
+function startRolling(job) {
+  job.status = 'ROLLING';
+  rollingJob = job;
+  document.getElementById('rollingIndicator').classList.remove('hidden');
+  document.getElementById('rollingJobName').textContent = 'Rolling: ' + job.won + ' — ' + job.customer;
+  populateCrewGrid('rollingCrewGrid');
+  document.getElementById('rollingCrewCount').textContent = 'Crew: ' + selectedCrew.length;
+  showToast('WON ' + job.won + ' now ROLLING');
+}
+
+// ── COIL TAB ──
+function setCoilMode(mode) {
+  coilMode = mode;
+  ['coilHome','coilFind','coilUpdate','coilAdd'].forEach(id => document.getElementById(id).classList.add('hidden'));
+  if (mode === 'home') document.getElementById('coilHome').classList.remove('hidden');
+  else if (mode === 'find') document.getElementById('coilFind').classList.remove('hidden');
+  else if (mode === 'update') { document.getElementById('coilUpdate').classList.remove('hidden'); document.getElementById('updateIdentify').classList.remove('hidden'); document.getElementById('updateMeasure').classList.add('hidden'); }
+  else if (mode === 'add') document.getElementById('coilAdd').classList.remove('hidden');
+}
+function setFindMode(mode) {
+  findMode = mode;
+  document.getElementById('findScanBtn').classList.toggle('active', mode === 'scan');
+  document.getElementById('findManualBtn').classList.toggle('active', mode === 'manual');
+  document.getElementById('findScanMode').classList.toggle('hidden', mode !== 'scan');
+  document.getElementById('findManualMode').classList.toggle('hidden', mode !== 'manual');
+}
+function findCoil() {
+  const tag = document.getElementById('findCoilTag').value.trim().toUpperCase();
+  const coil = COILS.find(c => c.tag.toUpperCase() === tag);
+  const res = document.getElementById('findResult');
+  if (!coil) { res.innerHTML = '<div class="card" style="text-align:center;color:var(--text-tertiary);margin-top:12px">No coil found for "' + tag + '"</div>'; return; }
+  res.innerHTML = renderCoilCard(coil);
+}
+function renderCoilCard(c) {
+  const gc = gaugeClass(c.gauge);
+  return '<div class="result-card ' + steelClass(c.type) + '">' +
+    '<div class="result-row"><span class="result-label">Tag</span><span class="result-value">' + c.tag + '</span></div>' +
+    '<div class="result-row"><span class="result-label">Gauge</span><span class="result-value ' + gc + '">' + c.gauge + '</span></div>' +
+    '<div class="result-row"><span class="result-label">Width</span><span class="result-value">' + c.width + '</span></div>' +
+    '<div class="result-row"><span class="result-label">Type</span><span class="result-value">' + c.type + '</span></div>' +
+    '<div class="result-row"><span class="result-label">Footage</span><span class="result-value">' + c.footage.toLocaleString() + ' ft</span></div>' +
+    '<div class="result-row"><span class="result-label">Location</span><span class="result-value">' + c.location + '</span></div></div>';
+}
+function identifyCoil() {
+  const tag = document.getElementById('updateTagInput').value.trim().toUpperCase();
+  const coil = COILS.find(c => c.tag.toUpperCase() === tag);
+  if (!coil) { showToast('Coil not found'); return; }
+  document.getElementById('updateIdentify').classList.add('hidden');
+  document.getElementById('updateMeasure').classList.remove('hidden');
+  document.getElementById('updateCoilInfo').innerHTML = '<div style="font-family:var(--font-mono);font-weight:700;margin-bottom:4px">' + coil.tag + '</div><div style="font-size:0.8rem;color:var(--text-secondary)">' + coil.width + ' · ' + coil.gauge + ' · ' + coil.type + ' · ' + coil.footage.toLocaleString() + ' ft · ' + coil.location + '</div>';
+}
+function calcUpdateFootage() {
+  const od = parseFloat(document.getElementById('updateOD').value);
+  const id = parseFloat(document.getElementById('updateID').value) || 20;
+  if (!od) { showToast('Enter outer diameter'); return; }
+  const footage = Math.round(Math.PI * (od * od - id * id) / (48 * 0.06));
+  document.getElementById('updateResult').textContent = footage.toLocaleString() + ' ft';
+  document.getElementById('updateResult').classList.remove('hidden');
+  document.getElementById('updateSection').classList.remove('hidden');
+}
+function handleWidthChange() {
+  document.getElementById('customWidthGroup').classList.toggle('hidden', document.getElementById('newCoilWidth').value !== 'custom');
+}
+
+// ── AUDIT ──
+function loadAudit() {
+  const loc = document.getElementById('auditLocation').value;
+  if (!loc) { showToast('Select a location'); return; }
+  const coils = loc === 'All Locations' ? [...COILS] : COILS.filter(c => c.location === loc.toUpperCase());
+  auditChecked = {};
+  coils.forEach((c,i) => auditChecked[i] = true);
+  document.getElementById('auditContainer').classList.remove('hidden');
+  renderAudit(coils);
+}
+function renderAudit(coils) {
+  const list = document.getElementById('auditList');
+  list.innerHTML = '';
+  coils.forEach((c,i) => {
+    const div = document.createElement('div');
+    div.className = 'audit-item' + (auditChecked[i] ? ' checked' : '');
+    div.onclick = () => { auditChecked[i] = !auditChecked[i]; renderAudit(coils); };
+    div.innerHTML = '<div class="audit-checkbox">' + (auditChecked[i] ? '✓' : '') + '</div><div><div style="font-family:var(--font-mono);font-weight:600">' + c.tag + '</div><div style="font-size:0.75rem;color:var(--text-secondary)">' + c.width + ' · ' + c.gauge + ' · ' + c.type + ' · ' + c.location + '</div></div>';
+    list.appendChild(div);
+  });
+  const checked = Object.values(auditChecked).filter(Boolean).length;
+  document.getElementById('auditChecked').textContent = checked;
+  document.getElementById('auditUnchecked').textContent = coils.length - checked;
+}
+function auditSelectAll(val) {
+  Object.keys(auditChecked).forEach(k => auditChecked[k] = val);
+  const loc = document.getElementById('auditLocation').value;
+  const coils = loc === 'All Locations' ? [...COILS] : COILS.filter(c => c.location === loc.toUpperCase());
+  renderAudit(coils);
+}
+
+// ── DOS TAB ──
+function renderDosJobs() {
+  document.getElementById('dosDetail').classList.add('hidden');
+  document.getElementById('dosJobList').classList.remove('hidden');
+  let jobs = JOBS.filter(j => j.status !== 'DONE');
+  if (dosSortMode) jobs = sortByMaterial(jobs, dosSortMode);
+  const list = document.getElementById('dosJobList');
+  list.innerHTML = '';
+  jobs.forEach(j => {
+    const pct = j.footage > 0 ? Math.round((j.completed / j.footage) * 100) : 0;
+    const statusClass = pct >= 100 ? 'accent-green' : pct > 0 ? 'accent-amber' : 'accent-red';
+    const div = document.createElement('div');
+    div.className = 'dos-job-card ' + steelClass(COILS.find(c=>c.gauge===j.gauge)?.type||'');
+    div.onclick = () => dosSelectJob(j);
+    div.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center"><span class="won">' + j.won + '</span><span class="status-badge status-' + statusBadge(j.status) + '">' + j.status.replace('PAUSED_','⏸ ') + '</span></div><div style="font-size:0.8rem;color:var(--text-secondary);margin:4px 0">' + j.customer + '</div><div style="font-size:0.7rem;color:var(--text-tertiary)">' + j.profile + ' · <span class="' + gaugeClass(j.gauge) + '">' + j.gauge + '</span> · ' + j.width + '</div><div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px"><span style="font-family:var(--font-mono);font-weight:700">' + j.footage.toLocaleString() + ' ft</span><span style="font-size:0.7rem;color:var(--' + statusClass + ')">' + pct + '% assigned</span></div>';
+    list.appendChild(div);
+  });
+}
+function dosSelectJob(job) {
+  dosSelectedJob = job;
+  dosSelectedCoils = [];
+  document.getElementById('dosJobList').classList.add('hidden');
+  document.getElementById('dosDetail').classList.remove('hidden');
+  document.getElementById('dosDetailWon').textContent = 'WON ' + job.won;
+  document.getElementById('dosDetailCustomer').textContent = job.customer + ' — ' + job.profile;
+  document.getElementById('dosDetailSpecs').textContent = job.gauge + ' · ' + job.width + ' · ' + (COILS.find(c=>c.gauge===job.gauge)?.type||'');
+  document.getElementById('dosReqFootage').textContent = job.footage.toLocaleString() + ' ft';
+  dosLocFilterVal = 'ALL';
+  document.querySelectorAll('.dos-filter-btn').forEach((b,i) => b.classList.toggle('active', i === 0));
+  renderDosCoils();
+}
+function dosBack() { dosSelectedJob = null; document.getElementById('dosDetail').classList.add('hidden'); document.getElementById('dosJobList').classList.remove('hidden'); renderDosJobs(); }
+function renderDosCoils() {
+  const job = dosSelectedJob;
+  let coils = COILS.filter(c => c.gauge === job.gauge && c.width === job.width);
+  const search = (document.getElementById('dosCoilSearch').value || '').toUpperCase();
+  if (search) coils = coils.filter(c => c.tag.toUpperCase().includes(search));
+  if (dosLocFilterVal !== 'ALL') coils = coils.filter(c => c.location === dosLocFilterVal);
+  const list = document.getElementById('dosCoilList');
+  list.innerHTML = '';
+  if (coils.length === 0) { list.innerHTML = '<p style="font-size:0.8rem;color:var(--text-tertiary);text-align:center;padding:20px">No matching coils found</p>'; }
+  coils.forEach(c => {
+    const sel = dosSelectedCoils.includes(c.tag);
+    const div = document.createElement('div');
+    div.className = 'dos-coil-item' + (sel ? ' selected' : '');
+    div.onclick = () => { if (sel) dosSelectedCoils = dosSelectedCoils.filter(t=>t!==c.tag); else dosSelectedCoils.push(c.tag); renderDosCoils(); };
+    div.innerHTML = '<div class="dos-checkbox">' + (sel ? '✓' : '') + '</div><div style="flex:1"><div class="coil-tag">' + c.tag + '</div><div class="coil-specs">' + c.type + ' · ' + c.location + '</div></div><div class="coil-footage">' + c.footage.toLocaleString() + ' ft</div>';
+    list.appendChild(div);
+  });
+  updateDosSummary();
+}
+function dosFilterCoils() { renderDosCoils(); }
+function dosLocFilter(loc) {
+  dosLocFilterVal = loc;
+  document.querySelectorAll('.dos-filter-btn').forEach(b => b.classList.toggle('active', b.textContent.trim() === (loc === 'ALL' ? 'All' : loc === 'WEST ROW' ? 'West' : loc === 'EAST ROW' ? 'East' : 'Back')));
+  renderDosCoils();
+}
+function updateDosSummary() {
+  const job = dosSelectedJob;
+  const selFootage = dosSelectedCoils.reduce((sum, tag) => { const c = COILS.find(x=>x.tag===tag); return sum + (c ? c.footage : 0); }, 0);
+  const excess = selFootage - job.footage;
+  const exColor = excess >= 0 ? 'var(--accent-green)' : 'var(--accent-red)';
+  document.getElementById('dosSummary').innerHTML =
+    '<div class="dos-summary-row"><span>Required:</span><span style="font-family:var(--font-mono)">' + job.footage.toLocaleString() + ' ft</span></div>' +
+    '<div class="dos-summary-row"><span>Selected:</span><span style="font-family:var(--font-mono)">' + selFootage.toLocaleString() + ' ft</span></div>' +
+    '<div class="dos-summary-row total"><span>Excess:</span><span style="font-family:var(--font-mono);color:' + exColor + '">' + (excess >= 0 ? '+' : '') + excess.toLocaleString() + ' ft</span></div>';
+  document.getElementById('dosApplyBtn').disabled = dosSelectedCoils.length === 0;
+}
+function dosApply() {
+  showToast('Coils applied to WON ' + dosSelectedJob.won);
+  dosBack();
+}
+function dosSort(mode) {
+  dosSortMode = dosSortMode === mode ? null : mode;
+  ['type','gauge','width'].forEach(m => document.getElementById('dosSort_'+m).classList.toggle('active', dosSortMode === m));
+  renderDosJobs();
+}
+
+// ── DAILY LOG ──
+function renderDailyLog() {
+  let jobs = [...JOBS];
+  if (dlViewMode === 'today') jobs = jobs.filter(j => j.schedule === 'today');
+  else if (dlViewMode === 'week') jobs = jobs.filter(j => ['today','tomorrow','this week'].includes(j.schedule));
+  else if (dlViewMode === 'next') jobs = jobs.filter(j => j.schedule === 'tomorrow' || j.schedule === 'this week');
+  if (dlSortMode) jobs = sortByMaterial(jobs, dlSortMode);
+
+  // Summary
+  const summary = document.getElementById('dlSummary');
+  summary.innerHTML = '<div class="stat-card primary"><div class="stat-value">' + jobs.length + '</div><div class="stat-label">Jobs</div></div><div class="stat-card success"><div class="stat-value">' + jobs.reduce((s,j)=>s+j.footage,0).toLocaleString() + '</div><div class="stat-label">Total Footage</div></div>';
+
+  const content = document.getElementById('dlContent');
+  if (dlViewMode === 'calendar') { renderCalendar(content); return; }
+  if (dlDensity === 'table') { renderDlTable(content, jobs); return; }
+  // Card view
+  content.innerHTML = '';
+  jobs.forEach(j => {
+    const pct = j.footage > 0 ? Math.round((j.completed/j.footage)*100) : 0;
+    const gc = gaugeClass(j.gauge);
+    content.innerHTML += '<div class="dl-job-card ' + steelClass(COILS.find(c=>c.gauge===j.gauge)?.type||'') + '"><div class="dl-job-header"><div><span style="font-family:var(--font-mono);font-weight:700;color:#5b8fb0">' + j.won + '</span> <span style="font-size:0.85rem;font-weight:600">' + j.customer + '</span></div><span class="status-badge status-' + statusBadge(j.status) + '">' + j.status.replace('PAUSED_','⏸ ') + '</span></div><div style="font-size:0.75rem;color:var(--text-tertiary);margin-top:4px">' + j.profile + ' · <span class="' + gc + '">' + j.gauge + '</span> · ' + j.width + ' · ' + j.footage.toLocaleString() + ' ft</div><div style="display:flex;justify-content:space-between;font-size:0.7rem;color:var(--text-tertiary);margin-top:6px"><span>' + j.schedule + '</span><span>' + pct + '%</span></div><div class="dl-progress-bar"><div class="dl-progress-fill" style="width:' + pct + '%;background:' + (pct>=100?'var(--accent-green)':pct>0?'var(--accent-blue)':'var(--accent-red)') + '"></div></div></div>';
+  });
+}
+function renderDlTable(container, jobs) {
+  let html = '<table class="dl-table"><tr><th>WON</th><th>Customer</th><th>Specs</th><th>Status</th><th style="text-align:right">Ft</th></tr>';
+  jobs.forEach(j => {
+    html += '<tr><td style="font-family:var(--font-mono);color:#5b8fb0">' + j.won + '</td><td>' + j.customer + '</td><td><span class="' + gaugeClass(j.gauge) + '">' + j.gauge + '</span> ' + j.width + '</td><td><span class="status-badge status-' + statusBadge(j.status) + '" style="font-size:0.6rem">' + j.status.replace('PAUSED_','⏸ ') + '</span></td><td style="text-align:right;font-family:var(--font-mono)">' + j.footage.toLocaleString() + '</td></tr>';
+  });
+  container.innerHTML = html + '</table>';
+}
+function renderCalendar(container) {
+  const now = new Date();
+  const year = now.getFullYear(), month = now.getMonth();
+  const first = new Date(year, month, 1);
+  const last = new Date(year, month + 1, 0);
+  const startDay = first.getDay();
+  const days = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  let html = '<div class="cal-header"><button class="cal-nav" onclick="showToast(\'Month navigation — demo shows current month only\')">←</button><span style="font-weight:700">' + now.toLocaleDateString('en-US',{month:'long',year:'numeric'}) + '</span><button class="cal-nav" onclick="showToast(\'Month navigation — demo shows current month only\')">→</button></div>';
+  html += '<div class="cal-grid">';
+  days.forEach(d => html += '<div class="cal-day-header">' + d + '</div>');
+  for (let i = 0; i < startDay; i++) html += '<div class="cal-day outside"></div>';
+  for (let d = 1; d <= last.getDate(); d++) {
+    const isToday = d === now.getDate();
+    const jobCount = d === now.getDate() ? 3 : d === now.getDate()+1 ? 2 : d % 3 === 0 ? 1 : 0;
+    html += '<div class="cal-day' + (isToday ? ' today' : '') + '"><div class="cal-day-num">' + d + '</div>' + (jobCount > 0 ? '<div class="cal-day-count">' + jobCount + ' jobs</div>' : '') + '</div>';
+  }
+  html += '</div>';
+  container.innerHTML = html;
+}
+function dlView(mode) {
+  dlViewMode = mode;
+  document.querySelectorAll('.dl-view-btn').forEach(b => b.classList.toggle('active', b.textContent.trim().toLowerCase() === (mode === 'all' ? 'all' : mode === 'today' ? 'today' : mode === 'week' ? 'week' : mode === 'next' ? 'next' : 'cal')));
+  renderDailyLog();
+}
+function dlSort(mode) {
+  dlSortMode = dlSortMode === mode ? null : mode;
+  ['type','gauge','width'].forEach(m => document.getElementById('dlSort_'+m).classList.toggle('active', dlSortMode === m));
+  renderDailyLog();
+}
+function toggleDensity() {
+  dlDensity = dlDensity === 'card' ? 'table' : 'card';
+  renderDailyLog();
+}
+function toggleGhost() {
+  ghostVisible = !ghostVisible;
+  document.getElementById('ghostPanel').classList.toggle('hidden', !ghostVisible);
+}
+
+// ── DASH ──
+function renderDash() {
+  const range = document.getElementById('dashRange').value;
+  // Static data for demo
+  const jobs = document.getElementById('dashJobs');
+  jobs.innerHTML = '';
+  JOBS.filter(j => j.status !== 'PENDING' || range !== 'Today').slice(0, 4).forEach(j => {
+    jobs.innerHTML += '<div class="card" style="padding:10px;margin-bottom:6px"><div style="display:flex;justify-content:space-between"><span style="font-family:var(--font-mono);color:#5b8fb0;font-weight:600">' + j.won + '</span><span class="status-badge status-' + statusBadge(j.status) + '">' + j.status.replace('PAUSED_','⏸ ') + '</span></div><div style="font-size:0.8rem;color:var(--text-secondary)">' + j.customer + ' — ' + j.footage.toLocaleString() + ' ft</div></div>';
+  });
+}
+
+// ── UTILS ──
+function gaugeClass(g) { return g === '12ga' ? 'gauge-12ga' : g === '14ga' ? 'gauge-14ga' : 'gauge-16ga'; }
+function steelClass(t) { return t === 'RO' ? 'steel-ro' : t === 'GALV' ? 'steel-galv' : ''; }
+function statusBadge(s) { if (s === 'ROLLING') return 'rolling'; if (s === 'DONE') return 'done'; if (s.startsWith('PAUSED')) return 'paused'; return 'pending'; }
+function sortByMaterial(jobs, mode) {
+  return [...jobs].sort((a, b) => {
+    if (mode === 'type') { const ta = COILS.find(c=>c.gauge===a.gauge)?.type||''; const tb = COILS.find(c=>c.gauge===b.gauge)?.type||''; return ta.localeCompare(tb); }
+    if (mode === 'gauge') return a.gauge.localeCompare(b.gauge);
+    if (mode === 'width') return parseFloat(a.width) - parseFloat(b.width);
+    return 0;
+  });
+}
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+function showDeadEnd(emoji, title, live, limit) {
+  document.getElementById('deEmoji').textContent = emoji;
+  document.getElementById('deTitle').textContent = title;
+  document.getElementById('deLive').textContent = live;
+  document.getElementById('deLimit').textContent = limit;
+  document.getElementById('deadEnd').classList.remove('hidden');
+}
+function closeDeadEnd(e) { if (e.target === e.currentTarget) document.getElementById('deadEnd').classList.add('hidden'); }
+
+// ── TOUR SYSTEM ──
+const TOURS = {
+  status: [
+    { target: '#wonSelect', title: 'WON Selector', body: 'This dropdown shows every active job on the shop floor. Workers select their current job before reporting any status changes. In the old system, status was tracked on a whiteboard — this makes it real-time and auditable.' },
+    { target: '.btn-rolling', title: 'Start / Done', body: 'These two buttons are the core workflow — start rolling steel, and mark it done. Every tap updates the live spreadsheet instantly so the office knows exactly what\'s happening on the floor.' },
+    { target: '.btn-swap', title: 'Changeover Tracking', body: 'When switching between jobs, these three buttons track different types of downtime — swap, change, and setup. This data feeds the efficiency metrics on the dashboard. Before this, changeover time was invisible.' },
+    { target: '.btn-pause', title: 'Pause with Reason', body: 'Sometimes work stops mid-job. This button lets workers log exactly why — bundling, coil change, maintenance, etc. The reason matters because it tells the shop where time is actually being lost.' },
+    { target: '#crewPanel', title: 'Crew Selection', body: 'Before rolling starts, the system asks who\'s working on the job. This enables per-person productivity tracking and lets the office know who\'s on what. The buttons are big because workers wear gloves.' },
+    { target: '#coilGatePanel', title: 'Coil Gate-Check', body: 'The system checks if a coil is assigned before rolling begins. It shows only matching coils — same gauge and width — so workers can\'t accidentally use the wrong steel. This prevents costly material waste.' }
+  ],
+  coil: [
+    { target: '#coilHome', title: 'Coil Tool Hub', body: 'This is the coil management hub with three core operations. Workers can find, update, or add coils without navigating complex menus. One tap gets them to the right tool.' },
+    { target: '.btn-primary', title: 'Find Coil', body: 'Quickly look up any coil in inventory by tag number or barcode scan. Shows footage remaining, gauge, width, type, and location. Essential when workers need to verify what\'s on the rack.' },
+    { target: '.btn-primary', title: 'Update Footage', body: 'When a coil has been partially used, measure the remaining outer diameter and the system calculates footage automatically. This keeps inventory accurate without manual math — just measure and tap.' },
+    { target: '.btn-primary', title: 'Add New Coil', body: 'When new steel arrives at the shop, this is where it gets logged into inventory. The camera can read the coil label to auto-fill specifications, saving time and preventing data entry errors.' }
+  ],
+  dash: [
+    { target: '.stat-grid', title: 'Key Metrics', body: 'Four numbers that tell the shop\'s story — total footage produced, jobs completed, rate per hour, and efficiency percentage. The office checks these throughout the day to track progress against targets.' },
+    { target: '.time-bar', title: 'Time Breakdown', body: 'Shows how the day\'s hours were actually spent — rolling, swapping, changing, setup, and paused. This visual breakdown reveals where time goes and helps identify bottlenecks in the production flow.' },
+    { target: '#dashRange', title: 'Date Range', body: 'Switch between today, this week, or this month to see trends over time. Weekly and monthly views reveal patterns that aren\'t visible day-to-day, like recurring bottlenecks or seasonal efficiency changes.' }
+  ],
+  audit: [
+    { target: '#auditLocation', title: 'Location Selector', body: 'Choose which section of the warehouse to audit — West Row, East Row, or Back Room. Each area is audited separately so workers can do a focused walk without missing anything.' },
+    { target: '#auditList', title: 'Coil Checklist', body: 'Walk the row and tap each coil you physically see. The checklist shows every coil the system thinks is in that location. This reconciliation catches "ghost" inventory that exists only in the spreadsheet.' },
+    { target: '.btn-danger', title: 'Remove Missing Coils', body: 'After the walk, any coil NOT tapped is flagged for removal from inventory. This is irreversible in the live system, so it requires confirmation. Keeping inventory clean prevents wrong coil assignments.' }
+  ],
+  dos: [
+    { target: '#dosJobList', title: 'Today\'s Schedule', body: 'The Daily Operations Schedule shows every job that needs to run. Each card shows the WON, customer, specs, and how much footage is required. Workers can see at a glance what\'s ahead.' },
+    { target: '.sort-bar', title: 'Material Sort', body: 'Group jobs by steel type, gauge, or width. This helps workers plan their day — running all the same gauge back-to-back minimizes changeover time and maximizes throughput.' },
+    { target: '#dosCoilList', title: 'Coil Selection', body: 'For each job, the system shows which coils match the required gauge and width. Workers select one or more coils, and the running total shows if there\'s enough footage. No more mental math.' },
+    { target: '#dosApplyBtn', title: 'Apply Coils', body: 'Lock in the coil assignment for this job. In the live system, this writes the assignment to the schedule sheet so everyone knows which coils are spoken for. Prevents two jobs from claiming the same steel.' }
+  ],
+  dailylog: [
+    { target: '.dl-view-bar', title: 'View Switcher', body: 'Filter the log by time range — all jobs, today only, this week, next scheduled, or calendar view. Each filter reveals a different slice of the production picture.' },
+    { target: '.dl-toggle', title: 'Ghost Coil Tracking', body: 'When steel runs without a tagged coil — it happens — ghost tracking captures which WONs used untagged material. Later, when the coil is identified, the run gets properly reconciled.' },
+    { target: '.dl-toggle:last-child', title: 'Density Toggle', body: 'Switch between spacious card view and compact table view. Card view is easier to read at a glance; table view fits more data on screen for when you need the full picture.' },
+    { target: '.sort-bar', title: 'Material Sort', body: 'Group the log entries by steel type, gauge, or width. This makes it easy to see all jobs using the same material specification together, which helps with coil planning and scheduling.' }
+  ]
+};
+
+function startTabTour() {
+  const tabMap = { status:'status', coil:'coil', dash:'dash', audit:'audit', dos:'dos', dailylog:'dailylog' };
+  tourSteps = TOURS[tabMap[currentTab]] || TOURS.status;
+  tourStepIdx = 0;
+  tourActive = true;
+  // Ensure relevant panels are visible for certain steps
+  if (currentTab === 'status') {
+    document.getElementById('crewPanel').classList.remove('hidden');
+    populateCrewGrid('crewGrid');
+    document.getElementById('coilGatePanel').classList.remove('hidden');
+    const job = JOBS[0];
+    const matching = COILS.filter(c => c.gauge === job.gauge && c.width === job.width);
+    showCoilGate(job, matching);
+  }
+  if (currentTab === 'dos' && !dosSelectedJob) {
+    renderDosJobs();
+  }
+  showTourStep();
+}
+function showTourStep() {
+  if (tourStepIdx >= tourSteps.length) { endTour(); return; }
+  const step = tourSteps[tourStepIdx];
+  document.getElementById('tourOverlay').classList.remove('hidden');
+  document.getElementById('tourTooltip').classList.remove('hidden');
+  document.getElementById('tourTitle').textContent = step.title;
+  document.getElementById('tourBody').textContent = step.body;
+  document.getElementById('tourStepCount').textContent = 'Step ' + (tourStepIdx + 1) + ' of ' + tourSteps.length;
+  document.getElementById('tourNextBtn').textContent = tourStepIdx === tourSteps.length - 1 ? 'Done' : 'Next →';
+  // Highlight target
+  document.querySelectorAll('.tour-highlight').forEach(el => el.classList.remove('tour-highlight'));
+  const target = document.querySelector(step.target);
+  if (target) {
+    target.classList.add('tour-highlight');
+    const rect = target.getBoundingClientRect();
+    const tooltip = document.getElementById('tourTooltip');
+    const below = rect.bottom + 16;
+    const above = rect.top - tooltip.offsetHeight - 16;
+    tooltip.style.left = Math.max(10, Math.min(rect.left, window.innerWidth - 340)) + 'px';
+    tooltip.style.top = (below + 300 < window.innerHeight ? below : Math.max(10, above)) + 'px';
+  }
+}
+function nextTourStep() {
+  tourStepIdx++;
+  if (tourStepIdx >= tourSteps.length) { endTour(); return; }
+  showTourStep();
+}
+function endTour() {
+  tourActive = false;
+  document.getElementById('tourOverlay').classList.add('hidden');
+  document.getElementById('tourTooltip').classList.add('hidden');
+  document.querySelectorAll('.tour-highlight').forEach(el => el.classList.remove('tour-highlight'));
+  // Hide panels that were shown for tour
+  if (currentTab === 'status') {
+    document.getElementById('crewPanel').classList.add('hidden');
+    document.getElementById('coilGatePanel').classList.add('hidden');
+  }
+}
+
+// ── WELCOME ──
+function closeWelcome(startTour) {
+  document.getElementById('welcomeModal').classList.add('hidden');
+  if (startTour) startTabTour();
+}
+
+// ── INIT ──
+populateWonSelect();
+renderDash();
+renderDailyLog();
+</script>
+</body>
+</html>
